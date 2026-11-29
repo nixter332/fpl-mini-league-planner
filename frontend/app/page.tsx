@@ -9,6 +9,7 @@ import { track } from "@/lib/analytics";
 import { forgetRecentTeam, loadRecentTeam, type RecentTeam } from "@/lib/recent";
 import { DEMO_LEAGUE, DEMO_TEAM, endDemo, forgetAltLeague, rememberAltLeague, startDemo } from "@/lib/nav";
 import { SignInCard } from "@/components/SignIn";
+import { ExamplePlan } from "@/components/ExamplePlan";
 import { ordinal } from "@/lib/format";
 import type { ResolveResponse } from "@/lib/types";
 
@@ -24,7 +25,13 @@ export default function MainPage() {
   const [invited, setInvited] = useState(false); // arrived by a league invite link (/?league=123)
   const [help, setHelp] = useState(false);
   const [newbie, setNewbie] = useState(false);
-  useEffect(() => setRecent(loadRecentTeam()), []);
+  // No remembered team and not an invite: likely a first visit, so lead with an example plan.
+  const [firstVisit, setFirstVisit] = useState(false);
+  useEffect(() => {
+    const remembered = loadRecentTeam();
+    setRecent(remembered);
+    setFirstVisit(remembered === null && !new URLSearchParams(window.location.search).get("league"));
+  }, []);
 
   // An invite link has the league in it: find it straight away, so a friend only taps their name.
   // `from=id` is the team page's "Meant the league instead?" link: the same lookup, not an invite.
@@ -92,6 +99,9 @@ export default function MainPage() {
         <h1 className="m-0 font-display text-[32px] font-bold leading-[1.1] tracking-[-0.5px]">Beat your mini-league, not the template.</h1>
         <p className="m-0 text-[15px] leading-[1.45] text-text2">Transfer plans built against your rivals&apos; squads, with the numbers behind every move.</p>
       </div>
+
+      {/* First-time visitors see what they'd get before being asked for anything. */}
+      {firstVisit && !invited && !league && <ExamplePlan />}
 
       {invited && busy && !league && (
         <div className="rounded-2xl border border-line bg-surface px-3.5 py-3 text-[13px] text-text2" role="status" data-testid="invite-loading">
