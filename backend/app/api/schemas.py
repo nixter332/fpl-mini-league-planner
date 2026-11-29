@@ -472,6 +472,42 @@ class LeagueViewResponse(BaseModel):
     clubs: dict[str, Club]
 
 
+# ---- the week's league preview (a link shared in the league's group chat) ----------------------
+
+
+class PreviewRow(BaseModel):
+    name: str  # the manager's name, as on the FPL standings (public)
+    entry_name: str
+    rank: int
+    total: int
+    xpts: float  # projected for the coming gameweek (best XI + captain of their last-deadline squad)
+    projected_total: float
+    projected_rank: int | None = None
+
+
+class PreviewCaptain(BaseModel):
+    player: str
+    managers: int  # how many captained him at the last deadline
+
+
+class PreviewDifferential(BaseModel):
+    player: str
+    club: str
+    owner: str  # the only manager who has him
+    xpts: float
+
+
+class LeaguePreviewResponse(BaseModel):
+    gw: int  # the gameweek previewed
+    deadline: datetime
+    squads_from_gw: int  # squads are as of this deadline
+    league: LeagueInfo
+    more_members: bool  # the league is bigger than the managers shown
+    rows: list[PreviewRow]  # by current rank
+    captains: list[PreviewCaptain]  # last deadline's most popular, top 3
+    differential: PreviewDifferential | None
+
+
 class ReviewPlayer(BaseModel):
     player: int
     points: int
@@ -501,6 +537,26 @@ class ReviewResponse(BaseModel):
     clubs: dict[str, Club] = {}
 
 
+class TemplatePlayer(BaseModel):
+    player: int
+    own: float  # share of the top managers with him in their 15 (0-1)
+    start: float  # share starting him
+    captain: float  # share captaining him
+    mine: bool
+
+
+class TemplateOut(BaseModel):
+    """The user's squad against the top of the overall league (saved once per gameweek)."""
+    gw: int  # the deadline the top managers' squads are from
+    n: int  # managers in the sample
+    source: str  # "top 1000 of the overall league"
+    most_owned: list[TemplatePlayer]
+    captains: list[TemplatePlayer]
+    you_lack: list[TemplatePlayer]  # widely owned by the top, not in your squad
+    your_differentials: list[TemplatePlayer]  # yours, rarely owned by the top, best projected first
+    overlap: int  # how many of the top's 15 most-owned players you have
+
+
 class WeekResponse(BaseModel):
     gw: int
     deadline: datetime
@@ -513,6 +569,7 @@ class WeekResponse(BaseModel):
     captains: list[CaptainOption] = []  # your best captain options, best first
     ticker: list[TickerRow]  # easiest run first
     dream_team: list[DreamPlayer]
+    template: TemplateOut | None = None  # None until a template file exists
     players: dict[int, Player]
     clubs: dict[str, Club]
 

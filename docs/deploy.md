@@ -92,6 +92,8 @@ To set it up by hand instead, use **New**, then **Web Service**, and pick the re
 - `team_not_found` (reason: `not_started` for a team created since the last deadline, else `missing`), `shared_link_opened` (someone arrived from a shared plan, `/?ref=plan`), `alt_league_opened`
 - On every event (added 24 Nov 2026): `in_app` (which app's built-in browser, e.g. `linkedin`, or `none`), `source` for the visit (`utm_source`, or `share-plan` / `share-invite`), and `gw` (the gameweek being planned, once a team has loaded). `team_loaded` also has `demo`, `has_league` and `leagues` (0, 1 or 2+).
 - Post links as `https://fpl-mini-league-planner.vercel.app/?utm_source=linkedin` (or `whatsapp`, …) so visits can be split by where they came from.
+- Added 29 Nov 2026: `example_plan_shown` / `example_plan_opened` (the sample team's plan on the start page, first visits only), `feedback_prompt_shown` / `_answered` (answer, and whether a note was written) / `_dismissed`, `league_preview_shared` / `league_preview_opened` (the `/l/[league]` page; visits from it have `source` = `share-preview`).
+- Events go to `/rly` on our own domain, which forwards them to PostHog (`frontend/next.config.ts`). Ad blockers block `*.posthog.com`, so before this, many visitors weren't counted; numbers from 29 Nov on aren't directly comparable with earlier ones. Requests the browser cancelled (page closed, phone switched apps) are no longer reported as `app_error`.
 
 **The launch funnel in PostHog:** `$pageview` → `team_loaded` (filter `demo` = false) → `plans_loaded` → `plan_shared` or `league_invite_shared`; break down by `source` or `in_app`. "Came back next gameweek": a retention insight on `team_loaded`, weekly, broken down by `gw`. Visitors who return in a different browser (LinkedIn's built-in one, then Safari) count as new people.
 
@@ -143,6 +145,12 @@ The app reports browser-side errors to PostHog (`app_error`), but nothing tells 
 - Paste the link into LinkedIn's Post Inspector (https://www.linkedin.com/post-inspector/) to check the preview card and refresh LinkedIn's cache of it.
 - Send the link to yourself on WhatsApp to check the preview there.
 - Post the link with `?utm_source=linkedin` (see "What's tracked").
+
+**Before a big post (Reddit, a known X account):** a popular post can bring thousands of visitors in a few hours.
+- For that week, switch Render to a 1-CPU plan (Standard) and set `SOLVER_TIME_SCALE` to `1`; switch back afterwards. On Starter, solves that run together share half a core and may run out of time.
+- Check `EXPLAIN_DAILY_CALLS` in Render (1000 is about $10–20 if it's all used) and the Console balance.
+- Every new league costs ~20 throttled FPL requests (rivals' squads, one a second, one league at a time). If the rivals queue gets long, `N_RIVALS` in `backend/app/api/service.py` can drop to 10 for the week.
+- Make sure the top-1k template file for the current gameweek exists (the Action's run after the deadline), so the This week tab shows it.
 
 ## Alternative: Hugging Face Spaces (needs PRO)
 

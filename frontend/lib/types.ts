@@ -239,6 +239,18 @@ export interface LeagueRow {
   xpts: number | null; projected_total: number | null; projected_rank: number | null; captain: number | null;
   differentials: number[]; my_differentials: number[]; shared: number | null;
 }
+// The week's league preview (/api/league-preview), shared as /l/[league].
+export interface PreviewRow { name: string; entry_name: string; rank: number; total: number; xpts: number; projected_total: number; projected_rank: number | null }
+export interface LeaguePreviewResponse {
+  gw: number;
+  deadline: string;
+  squads_from_gw: number;
+  league: LeagueInfo;
+  more_members: boolean;
+  rows: PreviewRow[];
+  captains: { player: string; managers: number }[];
+  differential: { player: string; club: string; owner: string; xpts: number } | null;
+}
 export interface LeagueViewResponse { gw: number; league: LeagueInfo | null; ready: boolean; rows: LeagueRow[]; players: Record<string, Player>; clubs: Record<string, Club> }
 export interface ReviewPlayer { player: number; points: number; projected: number }
 export interface ReviewResponse {
@@ -260,7 +272,19 @@ export interface WeekResponse {
   captains: CaptainOption[];
   ticker: TickerRow[];
   dream_team: { player: number; points: number; mine: boolean; rivals_owned: number }[];
+  template: TemplateOut | null; // the top managers' squads; null until the weekly file exists
   players: Record<string, Player>;
   clubs: Record<string, Club>;
+}
+export interface TemplatePlayer { player: number; own: number; start: number; captain: number; mine: boolean }
+export interface TemplateOut {
+  gw: number;
+  n: number;
+  source: string;
+  most_owned: TemplatePlayer[];
+  captains: TemplatePlayer[];
+  you_lack: TemplatePlayer[];
+  your_differentials: TemplatePlayer[];
+  overlap: number;
 }
 export interface PlayersResponse { gws: number[]; players: Record<string, Player>; clubs: Record<string, Club> }

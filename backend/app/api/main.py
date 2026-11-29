@@ -191,6 +191,19 @@ def league_view(
     return svc.league_view(team, league)
 
 
+@app.get("/api/league-preview", response_model=s.LeaguePreviewResponse)
+def league_preview(
+    league: int = Query(..., gt=0),
+    svc: PlannerService = Depends(get_service),
+) -> s.LeaguePreviewResponse:
+    """The coming gameweek for a whole league, for a shared link and its preview image. It's
+    usually asked for by the frontend's server (one address for every visitor), so only the
+    overall cap applies; the service caches each league's preview."""
+    if not overall_limiter["analysis"].allow("all"):
+        raise HTTPException(429, "That's a lot of requests in the last hour. Try again in a bit.")
+    return svc.league_preview(league)
+
+
 @app.get("/api/review", response_model=s.ReviewResponse)
 def review(
     request: Request,

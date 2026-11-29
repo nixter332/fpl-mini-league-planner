@@ -13,6 +13,7 @@ import { PriceMove } from "@/components/PriceMove";
 import { Tips } from "@/components/Tips";
 import { InstallHint } from "@/components/InstallHint";
 import { InviteLeague } from "@/components/InviteLeague";
+import { SharePreview } from "@/components/SharePreview";
 import { AddToCalendar } from "@/components/AddToCalendar";
 import { DeadlineChecklist } from "@/components/DeadlineChecklist";
 import { Sheet } from "@/components/Sheet";
@@ -359,6 +360,7 @@ function TeamScreen() {
       </Link>
       <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
         {standing && <InviteLeague leagueId={standing.league.id} leagueName={standing.league.name} />}
+        {standing && !rivalsLoading && <SharePreview leagueId={standing.league.id} leagueName={standing.league.name} />}
         <AddToCalendar deadlines={data.gameweeks.map((g) => ({ gw: g.id, deadline: g.deadline }))} />
       </div>
       <details className="group text-center" data-testid="team-details">
