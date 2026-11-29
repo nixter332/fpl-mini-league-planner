@@ -1,5 +1,5 @@
 {
-"captured_at": "2026-11-28T16:52:36.454323+00:00",
+"captured_at": "2026-11-29T01:15:03.016241+00:00",
 "deadline": "2026-12-01T18:30:00+00:00",
 "gw": 13,
 "players": {
@@ -32,11 +32,11 @@
 "status": "a"
 },
 "102": {
-"chance_of_playing_next_round": 100,
+"chance_of_playing_next_round": 75,
 "chance_of_playing_this_round": 100,
-"news": "",
-"news_added": "2026-10-17T15:00:07.992801+00:00",
-"status": "a"
+"news": "Knock - 75% chance of playing",
+"news_added": "2026-11-28T21:00:05.558457+00:00",
+"status": "d"
 },
 "103": {
 "chance_of_playing_next_round": 100,
@@ -1285,11 +1285,11 @@
 "status": "a"
 },
 "264": {
-"chance_of_playing_next_round": null,
+"chance_of_playing_next_round": 25,
 "chance_of_playing_this_round": null,
-"news": "",
-"news_added": null,
-"status": "a"
+"news": "Groin injury - 25% chance of playing",
+"news_added": "2026-11-28T23:00:06.007355+00:00",
+"status": "d"
 },
 "265": {
 "chance_of_playing_next_round": null,
@@ -2482,11 +2482,11 @@
 "status": "a"
 },
 "418": {
-"chance_of_playing_next_round": 100,
+"chance_of_playing_next_round": 0,
 "chance_of_playing_this_round": 100,
-"news": "",
-"news_added": "2026-11-11T01:00:09.173434+00:00",
-"status": "a"
+"news": "Suspended until 5 Dec",
+"news_added": "2026-11-28T21:00:05.849057+00:00",
+"status": "s"
 },
 "419": {
 "chance_of_playing_next_round": 100,
