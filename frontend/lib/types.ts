@@ -272,7 +272,19 @@ export interface WeekResponse {
   captains: CaptainOption[];
   ticker: TickerRow[];
   dream_team: { player: number; points: number; mine: boolean; rivals_owned: number }[];
+  template: TemplateOut | null; // the top managers' squads; null until the weekly file exists
   players: Record<string, Player>;
   clubs: Record<string, Club>;
+}
+export interface TemplatePlayer { player: number; own: number; start: number; captain: number; mine: boolean }
+export interface TemplateOut {
+  gw: number;
+  n: number;
+  source: string;
+  most_owned: TemplatePlayer[];
+  captains: TemplatePlayer[];
+  you_lack: TemplatePlayer[];
+  your_differentials: TemplatePlayer[];
+  overlap: number;
 }
 export interface PlayersResponse { gws: number[]; players: Record<string, Player>; clubs: Record<string, Club> }

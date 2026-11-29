@@ -1,0 +1,45 @@
+# Saves what the top 1,000 managers in the overall league own, start and captain, once per
+# gameweek after its deadline (backend/scripts/template_snapshot.py). Runs every 6 hours and does
+# nothing until a new deadline has passed; then ~1,020 public requests at one a second (~17 min).
+# Commits backend/data/template/gw{N}.json, which the app's This week tab reads. That commit
+# redeploys the backend once per gameweek (the file has to be on the server).
+name: Save the top-1k template
+
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: template
+  cancel-in-progress: false
+
+jobs:
+  template:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install (FPL client only)
+        run: pip install "httpx>=0.27" "pydantic>=2.6"
+      - name: Save the template
+        working-directory: backend
+        run: python -m scripts.template_snapshot
+      - name: Commit if new
+        run: |
+          git add backend/data/template
+          if git diff --cached --quiet; then
+            echo "Nothing new"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Save the top-1k template"
+            git pull --rebase
+            git push
+          fi

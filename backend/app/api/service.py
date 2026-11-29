@@ -21,6 +21,7 @@ from app.api.kits import GOALKEEPER, kit_for
 from app.fpl.client import FPLClient, FPLNotFound
 from app.fpl.gameweeks import latest_finished_gameweek, latest_started_gameweek, next_actionable_gameweek
 from app.fpl.links import parse_link
+from app.fpl.template import load_latest as load_template
 from app.fpl.models import Bootstrap, Element, Entry, EntryPicks, Event, EventLive, Fixture, LeagueStandings, Team
 from app.model.history import SeasonData
 from app.model.project import project
@@ -52,6 +53,9 @@ PREFETCH_FRESH = 10 * 60  # a finished rival prefetch counts for this long; afte
 PLAN_CACHE_SIZE = 32
 N_RIVALS = 20
 MIN_DEFAULT_LEAGUE = 5  # managers; smaller leagues are only the default when there's no bigger one
+TEMPLATE_TOP = 8  # most-owned players shown from the top-1k template
+TEMPLATE_CORE = 0.4  # "the top managers have, you don't": owned by at least this share
+TEMPLATE_RARE = 0.1  # "your differentials vs the top": owned by less than this share
 DOUBT_STATUSES = {"d", "i", "s", "u"}
 WEEK_TOP_N = 5  # most transferred in / out shown
 CAPTAIN_OPTIONS = 4
@@ -176,6 +180,7 @@ class PlannerService:
         self._past: dict[tuple, dict[int, float]] = {}  # last gameweek's projection, for the review
         self._chips: OrderedDict[tuple, s.ChipsResponse] = OrderedDict()
         self._previews: OrderedDict[tuple, s.LeaguePreviewResponse] = OrderedDict()
+        self._template_files: dict[int, dict] = {}  # gw -> the template summary ({} = none yet)
 
     # ---- season-wide data ------------------------------------------------------------------
 
@@ -785,14 +790,41 @@ class PlannerService:
             for p in sorted(xi, key=lambda p: -x0(p))[:CAPTAIN_OPTIONS]
         ]
 
+        template = self._template(state, ctx)
         referenced = {m.id for m in top_in + top_out} | {f.player for f in flags} | {d.player for d in dream} | {c.player for c in captains}
+        if template:
+            referenced |= {p.player for group in (template.most_owned, template.captains, template.you_lack, template.your_differentials) for p in group}
         return s.WeekResponse(
             gw=g0, deadline=ctx.events[g0].deadline_time, last_gw=ctx.finished_gw or None,
             n_rivals=ownership.n_rivals, rivals_ready=bundle.progress.ready if bundle else True,
             top_in=[mover(e, e.transfers_in_event) for e in top_in if e.transfers_in_event > 0],
             top_out=[mover(e, e.transfers_out_event) for e in top_out if e.transfers_out_event > 0],
-            flags=flags, captains=captains, ticker=ticker, dream_team=dream,
+            flags=flags, captains=captains, ticker=ticker, dream_team=dream, template=template,
             players=self._players(referenced, ctx, ownership, state), clubs=self._clubs(ctx),
+        )
+
+    def _template(self, state: SquadState, ctx: SeasonContext) -> s.TemplateOut | None:
+        """The user's squad against what the top managers own (backend/data/template, saved once
+        per gameweek by a scheduled Action; never fetched here). None until a file exists."""
+        data = self._template_files.get(state.picks_gw)
+        if data is None:
+            data = self._template_files[state.picks_gw] = load_template(state.picks_gw) or {}
+        if not data:
+            return None
+        shares = {int(k): v for k, v in data["players"].items() if int(k) in ctx.elements}
+        mine = set(state.element_ids)
+        g0 = ctx.gws[0]
+        x0 = lambda p: ctx.xpts.get(p, {}).get(g0, 0.0)
+        row = lambda p: s.TemplatePlayer(player=p, own=shares.get(p, [0, 0, 0])[0], start=shares.get(p, [0, 0, 0])[1],
+                                         captain=shares.get(p, [0, 0, 0])[2], mine=p in mine)
+        by_own = sorted(shares, key=lambda p: -shares[p][0])
+        return s.TemplateOut(
+            gw=data["gw"], n=data["n"], source=data["source"],
+            most_owned=[row(p) for p in by_own[:TEMPLATE_TOP]],
+            captains=[row(p) for p in sorted(shares, key=lambda p: -shares[p][2])[:3] if shares[p][2] > 0],
+            you_lack=[row(p) for p in by_own if p not in mine and shares[p][0] >= TEMPLATE_CORE][:5],
+            your_differentials=[row(p) for p in sorted(mine, key=lambda p: -x0(p)) if shares.get(p, [0])[0] < TEMPLATE_RARE][:5],
+            overlap=sum(1 for p in by_own[:15] if p in mine),
         )
 
     # ---- rivals ----------------------------------------------------------------------------

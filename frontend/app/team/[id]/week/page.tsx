@@ -11,7 +11,9 @@ import { track } from "@/lib/analytics";
 import Link from "next/link";
 import { ApiError, getReview, getWeek } from "@/lib/api";
 import { gwOf, money, pts, signed } from "@/lib/format";
-import type { Player, ReviewResponse, WeekFlag, WeekResponse } from "@/lib/types";
+import type { Player, ReviewResponse, TemplatePlayer, WeekFlag, WeekResponse } from "@/lib/types";
+
+const pct = (share: number) => `${Math.round(share * 100)}%`;
 
 export default function WeekPage() {
   return (
@@ -151,6 +153,42 @@ function WeekScreen() {
           ))}
         </div>
       </Card>
+
+      {data.template && (
+        <Card
+          title={`The top ${data.template.n.toLocaleString("en-GB")} managers`}
+          sub={`Their squads at the GW${data.template.gw} deadline (${data.template.source}). You have ${data.template.overlap} of their 15 most-owned players.`}
+          testid="week-template"
+        >
+          {(
+            [
+              ["MOST OWNED", data.template.most_owned, (t: TemplatePlayer) => `${pct(t.own)} own · ${pct(t.captain)} captain`],
+              ["THEY HAVE, YOU DON'T", data.template.you_lack, (t: TemplatePlayer) => `${pct(t.own)} own`],
+              ["YOURS THEY MOSTLY DON'T HAVE", data.template.your_differentials, (t: TemplatePlayer) => `${pct(t.own)} own`],
+            ] as const
+          ).map(([label, list, stat]) =>
+            list.length === 0 ? null : (
+              <div key={label} className="flex flex-col gap-1">
+                <div className="mt-1 text-[11px] font-semibold text-text3">{label}</div>
+                {list.map((t) => (
+                  <div key={t.player} className="flex items-baseline justify-between gap-2 text-[13px]">
+                    <span className="min-w-0 truncate">
+                      <PlayerTap player={p(t.player)} onOpen={info.open} className={`font-semibold ${t.mine ? "text-good" : ""}`} />{" "}
+                      <span className="text-[11.5px] text-text3">
+                        {p(t.player).club} · {money(p(t.player).price)}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-xs text-text2">{stat(t)}</span>
+                  </div>
+                ))}
+              </div>
+            ),
+          )}
+          <div className="text-[11.5px] leading-[1.4] text-text3">
+            Green = in your squad. What the top managers own isn&apos;t advice: your plans come from the solver, for your league.
+          </div>
+        </Card>
+      )}
 
       <Card title="Fixture ticker" sub="Easiest run first · UPPER CASE home, lower case away" testid="week-ticker">
         <div className="flex items-center gap-2 text-[9.5px] text-text3">
