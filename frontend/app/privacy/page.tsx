@@ -62,6 +62,11 @@ export default function PrivacyPage() {
         share data with anyone else.
       </Section>
 
+      <Section title="News headlines">
+        The This week tab shows recent headlines from BBC Sport (and The Guardian), fetched by our server; nothing about
+        you is sent to them. Tapping a headline opens the article on their site, where their own privacy policy applies.
+      </Section>
+
       <Section title="Questions or deletion">
         Email <a href={`mailto:${CONTACT}`}>{CONTACT}</a> with any question, or to ask us to delete the usage stats tied to
         your Google email. (<b>Send feedback</b> in the app is anonymous, so we can&apos;t reply to it.)

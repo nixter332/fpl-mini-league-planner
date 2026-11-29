@@ -21,6 +21,7 @@ from app.explain.summary import build_chip_summary, build_replacement_summary, b
 from app.fpl.client import FPLClient, FPLError, FPLNotFound
 from app.fpl.links import LinkParseError
 from app.optimizer.inputs import TeamNotStartedError
+from app.news.feeds import NewsFeed
 
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")  # ANTHROPIC_API_KEY; real env vars win
 
@@ -49,7 +50,7 @@ plans_limiter = RateLimiter(PLANS_PER_HOUR, 3600)
 def get_service() -> PlannerService:
     global _service
     if _service is None:
-        _service = PlannerService(FPLClient())
+        _service = PlannerService(FPLClient(), news=NewsFeed())  # tests swap in a service without news
     return _service
 
 

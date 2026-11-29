@@ -273,10 +273,13 @@ export interface WeekResponse {
   ticker: TickerRow[];
   dream_team: { player: number; points: number; mine: boolean; rivals_owned: number }[];
   template: TemplateOut | null; // the top managers' squads; null until the weekly file exists
+  news: NewsOut | null; // headlines with links; null when the server has no news feed
   players: Record<string, Player>;
   clubs: Record<string, Club>;
 }
 export interface TemplatePlayer { player: number; own: number; start: number; captain: number; mine: boolean }
+export interface NewsItem { title: string; url: string; source: string; published: string; players: number[]; clubs: string[]; availability: boolean }
+export interface NewsOut { sources: string[]; yours: NewsItem[]; availability: NewsItem[] }
 export interface TemplateOut {
   gw: number;
   n: number;

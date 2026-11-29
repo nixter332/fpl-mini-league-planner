@@ -133,6 +133,19 @@ The start page offers **Sign in with Google (optional)**. Anyone can use the app
 
 To test sign-in without Google, run `frontend/e2e/signin.spec.ts` with dummy values (see the comment in that file). It checks the button, the backend proxy, and the handover to Google.
 
+## News headlines (This week tab)
+
+The backend fetches headlines every 30 minutes and shows the ones naming the user's players, then injury and team news. Each is a headline, its source and a link to the article; nothing is copied beyond that, and projections never use them (`backend/app/news/`).
+
+Sources, checked 29 Nov 2026 (only sources whose terms allow showing their headlines):
+- **BBC Sport** Premier League RSS: on by default. The BBC offers its feeds for other websites to show, with attribution and without its logos.
+- **The Guardian** Open Platform API: optional. Its terms allow headlines used as links. To turn it on:
+  1. Register for a free developer key at https://open-platform.theguardian.com/access/ (non-commercial use; this app is free).
+  2. In Render, open the service, then **Environment**, and add `GUARDIAN_API_KEY` with the key. The service restarts by itself.
+- Left out on purpose: Sky Sports (no licence to show its feed), the Premier League and club sites (no feeds; would need scraping), paywalled FPL sites such as Fantasy Football Scout, Reddit (API terms).
+
+If the app ever earns money, check the BBC and Guardian terms again: both are friendlier to non-commercial use.
+
 ## Monitoring (set up before a public launch)
 
 The app reports browser-side errors to PostHog (`app_error`), but nothing tells you when the server itself is down. Two free settings:

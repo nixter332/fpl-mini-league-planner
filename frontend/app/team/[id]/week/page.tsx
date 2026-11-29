@@ -15,6 +15,12 @@ import type { Player, ReviewResponse, TemplatePlayer, WeekFlag, WeekResponse } f
 
 const pct = (share: number) => `${Math.round(share * 100)}%`;
 
+/** "40m ago", "5h ago", "2d ago". */
+function ago(iso: string): string {
+  const mins = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
+  return mins < 60 ? `${mins}m ago` : mins < 1440 ? `${Math.round(mins / 60)}h ago` : `${Math.round(mins / 1440)}d ago`;
+}
+
 export default function WeekPage() {
   return (
     <Suspense fallback={<Loading message="Loading this week…" />}>
@@ -131,6 +137,53 @@ function WeekScreen() {
         )}
         {!data.rivals_ready && <div className="text-xs text-text3">Your rivals&apos; teams are still loading. Come back in a moment for their flags.</div>}
       </Card>
+
+      {data.news && (
+        <Card title="News" sub={`Latest headlines from ${data.news.sources.join(" and ")}. Tap one to read it on their site.`} testid="week-news">
+          {data.news.yours.length === 0 && data.news.availability.length === 0 ? (
+            <div className="text-[13px] text-text2">No headlines about your players or injuries in the last few days.</div>
+          ) : (
+            (
+              [
+                ["ABOUT YOUR PLAYERS", "yours", data.news.yours],
+                ["INJURY AND TEAM NEWS", "availability", data.news.availability],
+              ] as const
+            ).map(([label, list, items]) =>
+              items.length === 0 ? null : (
+                <div key={list} className="flex flex-col gap-2" data-testid={`news-${list}`}>
+                  <div className="mt-1 text-[11px] font-semibold text-text3">{label}</div>
+                  {items.map((item) => (
+                    <div key={item.url} className="flex flex-col gap-0.5 border-t border-line pt-2 first-of-type:border-t-0">
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => track("news_opened", { source: item.source, list })}
+                        className="text-[13.5px] font-semibold leading-[1.35] text-text no-underline"
+                      >
+                        {item.title} <span className="text-text3" aria-hidden="true">↗</span>
+                      </a>
+                      <div className="text-[11.5px] text-text3">
+                        {item.source} · {ago(item.published)}
+                        {item.players.length > 0 && " · "}
+                        {item.players.map((pid, i) => (
+                          <span key={pid}>
+                            {i > 0 && ", "}
+                            <span className={p(pid).sell_price !== null ? "font-semibold text-good" : ""}>{p(pid).name}</span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ),
+            )
+          )}
+          <div className="text-[11.5px] leading-[1.4] text-text3">
+            For reading only: projections use FPL&apos;s own injury flags, not these headlines. Green = in your squad.
+          </div>
+        </Card>
+      )}
 
       <Card title="Most transferred this week" sub="All FPL managers" testid="week-transfers">
         <div className="grid grid-cols-2 gap-3">

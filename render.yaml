@@ -26,3 +26,5 @@ services:
         value: "1000"
       - key: SOLVER_TIME_SCALE # Starter has about half a laptop core; give the solver twice the time
         value: "2"
+      - key: GUARDIAN_API_KEY # optional: adds Guardian headlines to the This week news panel (free key, docs/deploy.md)
+        sync: false

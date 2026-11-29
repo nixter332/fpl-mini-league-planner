@@ -557,6 +557,23 @@ class TemplateOut(BaseModel):
     overlap: int  # how many of the top's 15 most-owned players you have
 
 
+class NewsItemOut(BaseModel):
+    title: str
+    url: str  # the original article
+    source: str  # "BBC Sport", "The Guardian" (shown with every headline)
+    published: datetime
+    players: list[int]  # FPL players it names (yours first)
+    clubs: list[str]  # short names of clubs it names
+    availability: bool  # about injuries, bans, returns or team news
+
+
+class NewsOut(BaseModel):
+    """Headlines with links, for reading. Projections never use them (FPL's own flags do)."""
+    sources: list[str]
+    yours: list[NewsItemOut]  # naming players in your squad, newest first
+    availability: list[NewsItemOut]  # other injury and team news, your rivals' players first
+
+
 class WeekResponse(BaseModel):
     gw: int
     deadline: datetime
@@ -570,6 +587,7 @@ class WeekResponse(BaseModel):
     ticker: list[TickerRow]  # easiest run first
     dream_team: list[DreamPlayer]
     template: TemplateOut | None = None  # None until a template file exists
+    news: NewsOut | None = None  # None when the server has no news feed
     players: dict[int, Player]
     clubs: dict[str, Club]
 

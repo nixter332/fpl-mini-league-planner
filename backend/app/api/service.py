@@ -22,6 +22,8 @@ from app.fpl.client import FPLClient, FPLNotFound
 from app.fpl.gameweeks import latest_finished_gameweek, latest_started_gameweek, next_actionable_gameweek
 from app.fpl.links import parse_link
 from app.fpl.template import load_latest as load_template
+from app.news.feeds import NewsFeed
+from app.news.match import Matcher
 from app.fpl.models import Bootstrap, Element, Entry, EntryPicks, Event, EventLive, Fixture, LeagueStandings, Team
 from app.model.history import SeasonData
 from app.model.project import project
@@ -56,6 +58,7 @@ MIN_DEFAULT_LEAGUE = 5  # managers; smaller leagues are only the default when th
 TEMPLATE_TOP = 8  # most-owned players shown from the top-1k template
 TEMPLATE_CORE = 0.4  # "the top managers have, you don't": owned by at least this share
 TEMPLATE_RARE = 0.1  # "your differentials vs the top": owned by less than this share
+NEWS_SHOWN = 6  # headlines per list on This week
 DOUBT_STATUSES = {"d", "i", "s", "u"}
 WEEK_TOP_N = 5  # most transferred in / out shown
 CAPTAIN_OPTIONS = 4
@@ -164,9 +167,14 @@ class LeagueBundle:
 
 
 class PlannerService:
-    def __init__(self, client: FPLClient, now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> None:
+    def __init__(
+        self, client: FPLClient, now: Callable[[], datetime] = lambda: datetime.now(timezone.utc), news: NewsFeed | None = None,
+    ) -> None:
+        """news: the headlines feed for This week (None: no news panel, as in tests)."""
         self.client = client
         self._now = now
+        self.news = news
+        self._matchers: dict[float, Matcher] = {}  # season build -> player/club name matcher
         self._lock = threading.Lock()
         self._build_lock = threading.Lock()  # one season build at a time
         self._refreshing = False
@@ -226,6 +234,8 @@ class PlannerService:
 
     def warm_up(self) -> None:
         """Build the season data now (call in a background thread at start-up)."""
+        if self.news is not None:
+            self.news.items()  # starts the first fetch in the background
         try:
             self.context()
         except Exception as e:
@@ -791,17 +801,48 @@ class PlannerService:
         ]
 
         template = self._template(state, ctx)
+        news = self._news(state, ctx, ownership)
         referenced = {m.id for m in top_in + top_out} | {f.player for f in flags} | {d.player for d in dream} | {c.player for c in captains}
         if template:
             referenced |= {p.player for group in (template.most_owned, template.captains, template.you_lack, template.your_differentials) for p in group}
+        if news:
+            referenced |= {p for item in news.yours + news.availability for p in item.players}
         return s.WeekResponse(
             gw=g0, deadline=ctx.events[g0].deadline_time, last_gw=ctx.finished_gw or None,
             n_rivals=ownership.n_rivals, rivals_ready=bundle.progress.ready if bundle else True,
             top_in=[mover(e, e.transfers_in_event) for e in top_in if e.transfers_in_event > 0],
             top_out=[mover(e, e.transfers_out_event) for e in top_out if e.transfers_out_event > 0],
-            flags=flags, captains=captains, ticker=ticker, dream_team=dream, template=template,
+            flags=flags, captains=captains, ticker=ticker, dream_team=dream, template=template, news=news,
             players=self._players(referenced, ctx, ownership, state), clubs=self._clubs(ctx),
         )
+
+    def _news(self, state: SquadState, ctx: SeasonContext, ownership: LeagueOwnership) -> s.NewsOut | None:
+        """Headlines from the last few days that name the user's players, then injury and team
+        news about anyone else, rivals' players first. For reading only: projections never use them."""
+        if self.news is None:
+            return None
+        items = self.news.items()
+        matcher = self._matchers.get(ctx.built_at)
+        if matcher is None:
+            self._matchers.clear()
+            matcher = self._matchers[ctx.built_at] = Matcher(ctx.elements.values(), ctx.teams.values())
+        mine = set(state.element_ids)
+        yours: list[s.NewsItemOut] = []
+        others: list[tuple[int, s.NewsItemOut]] = []
+        for item in items:  # newest first
+            tags = matcher.tag(item)
+            if not tags.players and not tags.clubs:
+                continue
+            players = sorted(tags.players, key=lambda p: (p not in mine, -ownership.owned.get(p, 0)))[:4]
+            out = s.NewsItemOut(title=item.title, url=item.url, source=item.source, published=item.published,
+                                players=players, clubs=[ctx.teams[c].short_name for c in tags.clubs][:3], availability=tags.availability)
+            if mine & set(tags.players):
+                yours.append(out)
+            elif tags.availability:
+                rivals_own = max((ownership.owned.get(p, 0) for p in tags.players), default=0)
+                others.append((rivals_own, out))
+        others.sort(key=lambda x: (-(x[0] > 0), -x[1].published.timestamp()))
+        return s.NewsOut(sources=self.news.sources, yours=yours[:NEWS_SHOWN], availability=[o for _, o in others][:NEWS_SHOWN])
 
     def _template(self, state: SquadState, ctx: SeasonContext) -> s.TemplateOut | None:
         """The user's squad against what the top managers own (backend/data/template, saved once
