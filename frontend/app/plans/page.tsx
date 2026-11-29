@@ -13,7 +13,8 @@ import { PlayerTap, usePlayerInfo } from "@/components/PlayerInfo";
 import { CardsSkeleton } from "@/components/Skeleton";
 import { PriceMove } from "@/components/PriceMove";
 import { track } from "@/lib/analytics";
-import { rememberNav } from "@/lib/nav";
+import { isDemo, rememberNav } from "@/lib/nav";
+import { FeedbackPrompt } from "@/components/FeedbackPrompt";
 import { ApiError, CHOSEN_CHIPS, CHOSEN_CHIP_NAME, getPlans, pageQuery, planQuery, readPlanParams, waitForRivals, type ChosenChip, type PlanParams } from "@/lib/api";
 import { CHIP_LABELS, STRATEGIES, money, signed } from "@/lib/format";
 import type { ChipName, Plan, Player, PlansResponse, RivalsProgress, Strategy } from "@/lib/types";
@@ -253,6 +254,9 @@ function PlansScreen() {
                 }}
               />
             ),
+          )}
+          {!isDemo(params.team) && (
+            <FeedbackPrompt context={{ page: "prompt", strategy: current.strategy, horizon: current.horizon, gw: current.gws[0] }} />
           )}
           <div className="text-center text-xs text-text3">The solver picks the transfers. AI only writes the reasons.</div>
           <Facts facts={current.facts} />

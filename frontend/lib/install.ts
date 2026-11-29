@@ -59,6 +59,15 @@ export function platform(): Platform {
 
 const VISITS = "visits:v1";
 
+/** Visits so far in this browser, without counting one (0 if storage is blocked). */
+export function visitCount(): number {
+  try {
+    return Number(localStorage.getItem(VISITS) ?? 0) || 0;
+  } catch {
+    return 0;
+  }
+}
+
 /** Counts visits (once per browser session) and returns the total. */
 export function countVisit(): number {
   try {
