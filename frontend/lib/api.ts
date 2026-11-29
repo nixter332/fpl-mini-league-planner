@@ -1,5 +1,5 @@
 import { reportError, scrubUrl, track } from "./analytics";
-import type { AnalysisResponse, BenchBuildResponse, ChipName, ChipReason, ChipsResponse, PlayersResponse, WhatIfMove, WhatIfRequest, WhatIfResponse, WhatIfSwap, ExplainResponse, PlansResponse, WeekResponse, LeagueViewResponse, ReviewResponse, ResolveResponse, RivalsProgress, Strategy, TeamResponse } from "./types";
+import type { AnalysisResponse, BenchBuildResponse, ChipName, ChipReason, ChipsResponse, PlayersResponse, WhatIfMove, WhatIfRequest, WhatIfResponse, WhatIfSwap, ExplainResponse, PlansResponse, WeekResponse, LeagueViewResponse, LeaguePreviewResponse, ReviewResponse, ResolveResponse, RivalsProgress, Strategy, TeamResponse } from "./types";
 
 /** A failed request. `code` is set for errors the screens handle specially ("not_started",
  * "timeout", "network"); `data` is the error body (e.g. `starts_gw` and `deadline` for a new team). */
@@ -197,6 +197,7 @@ export function askPlans(p: PlanParams, extra: { keep?: number[]; ban?: number[]
 const leagueQuery = (team: number, league: number | null) => `team=${team}${league !== null ? `&league=${league}` : ""}`;
 
 export const getLeagueView = (team: number, league: number | null) => getJSON<LeagueViewResponse>(`/api/league?${leagueQuery(team, league)}`);
+export const getLeaguePreview = (league: number) => getJSON<LeaguePreviewResponse>(`/api/league-preview?league=${league}`);
 
 export const getReview = (team: number, league: number | null) => getJSON<ReviewResponse>(`/api/review?${leagueQuery(team, league)}`);
 

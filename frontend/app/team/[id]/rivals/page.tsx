@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SharePreview } from "@/components/SharePreview";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ErrorBox, Loading, ThemeToggle } from "@/components/ui";
@@ -98,6 +99,7 @@ function RivalsScreen() {
         </div>
         <ThemeToggle />
       </div>
+      {data.ready && <SharePreview leagueId={data.league.id} leagueName={data.league.name} className="self-start" />}
 
       {!data.ready && (
         <div className="text-xs text-text3" role="status">
