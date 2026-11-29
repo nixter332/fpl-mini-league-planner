@@ -19,6 +19,22 @@ const UNREACHABLE = "Couldn't reach the planner. Check your connection and try a
 const SERVER_DOWN = "The planner's server isn't answering right now. Try again in a minute.";
 const TOO_SLOW = "The planner is taking too long to answer. It may be busy: try again in a minute.";
 
+const OFFLINE = "You're offline. Reconnect and try again.";
+
+// When the page is closed, reloaded or sent to the background (a phone switching apps), the
+// browser cancels its requests and they fail like a dead server. Those aren't our errors, so
+// they're not reported: they made most of the "couldn't reach the server" reports.
+let hiddenAt = 0;
+if (typeof window !== "undefined") {
+  const mark = () => {
+    if (document.visibilityState === "hidden") hiddenAt = Date.now();
+  };
+  document.addEventListener("visibilitychange", mark);
+  window.addEventListener("pagehide", () => (hiddenAt = Date.now()));
+}
+const cancelledByBrowser = () =>
+  typeof document !== "undefined" && (document.visibilityState === "hidden" || Date.now() - hiddenAt < 3000);
+
 /** Failed requests worth knowing about: server errors, rate limits, timeouts, and requests we built wrong. */
 function reportFailure(path: string, status: number | null, detail: string, timedOut = false): void {
   const endpoint = scrubUrl(path);
@@ -35,8 +51,9 @@ async function getJSON<T>(path: string): Promise<T> {
     res = await fetch(path, { headers: { Accept: "application/json" }, signal: abort.signal });
   } catch {
     const timedOut = abort.signal.aborted;
-    reportFailure(path, null, "", timedOut);
-    throw new ApiError(timedOut ? TOO_SLOW : UNREACHABLE, null, timedOut ? "timeout" : "network");
+    const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+    if (!offline && (timedOut || !cancelledByBrowser())) reportFailure(path, null, "", timedOut);
+    throw new ApiError(timedOut ? TOO_SLOW : offline ? OFFLINE : UNREACHABLE, null, timedOut ? "timeout" : "network");
   } finally {
     clearTimeout(timer);
   }
@@ -301,8 +318,8 @@ export async function postWhatIf(body: WhatIfRequest): Promise<WhatIfResponse> {
       body: JSON.stringify(body),
     });
   } catch {
-    reportFailure("/api/what-if", null, "");
-    throw new ApiError("Couldn't reach the planner. Check your connection and try again.");
+    if (!cancelledByBrowser()) reportFailure("/api/what-if", null, "");
+    throw new ApiError(UNREACHABLE, null, "network");
   }
   if (!res.ok) {
     let detail = "Couldn't score that plan. Try again.";

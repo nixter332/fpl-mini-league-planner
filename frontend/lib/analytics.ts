@@ -10,6 +10,10 @@ import { inAppBrowser } from "./inapp";
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 const HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST ?? "https://us.i.posthog.com";
+// Events go to our own /rly path, which next.config.ts forwards to HOST (ad blockers block
+// posthog.com). ui_host keeps PostHog's own links pointing at the right region.
+const RELAY = "/rly";
+const UI_HOST = HOST.includes("://eu.") ? "https://eu.posthog.com" : "https://us.posthog.com";
 
 let started = false;
 
@@ -34,7 +38,8 @@ function scrub(event: CaptureResult | null): CaptureResult | null {
 export function startAnalytics(): void {
   if (started || !KEY || typeof window === "undefined") return;
   posthog.init(KEY, {
-    api_host: HOST,
+    api_host: RELAY,
+    ui_host: UI_HOST,
     autocapture: false, // only the events we choose
     capture_pageview: false, // sent by <Analytics /> with a scrubbed address
     capture_pageleave: false,

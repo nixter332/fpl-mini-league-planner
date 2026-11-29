@@ -10,8 +10,10 @@ test("PostHog events carry no team or league IDs", async ({ page }) => {
   test.setTimeout(240_000);
   const bodies: string[] = [];
   page.on("console", (m) => process.env.E2E_PRIVACY_DEBUG && console.log("console:", m.text().slice(0, 300)));
-  page.on("request", (r) => process.env.E2E_PRIVACY_DEBUG && /posthog/.test(r.url()) && console.log("request:", r.method(), r.url()));
-  await page.route(/posthog\.com/, async (route) => {
+  // Events go to our own /rly relay (next.config.ts forwards it to PostHog), or straight to PostHog.
+  const tracking = /\/rly\/|posthog\.com/;
+  page.on("request", (r) => process.env.E2E_PRIVACY_DEBUG && tracking.test(r.url()) && console.log("request:", r.method(), r.url()));
+  await page.route(tracking, async (route) => {
     const req = route.request();
     const raw = req.postData();
     if (raw) {
@@ -55,6 +57,7 @@ ${text}`);
   if (process.env.E2E_PRIVACY_DEBUG) console.log(all.slice(0, 1500));
   console.log(`captured ${bodies.length} PostHog requests; events: ${[...all.matchAll(/"event":"([^"]+)"/g)].map((m) => m[1]).join(", ")}`);
   expect(bodies.length).toBeGreaterThan(0);
+  expect(bodies.every((b) => b.includes("/rly/"))).toBe(true); // through our own address, not posthog.com
   expect(all).not.toContain("5179483");
   expect(all).not.toContain("1883627");
   expect(all).toContain('"event":"plans_loaded"');
