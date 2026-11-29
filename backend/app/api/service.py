@@ -175,6 +175,7 @@ class PlannerService:
         self._plan_locks: dict[tuple, threading.Lock] = {}  # one solve per plan set at a time
         self._past: dict[tuple, dict[int, float]] = {}  # last gameweek's projection, for the review
         self._chips: OrderedDict[tuple, s.ChipsResponse] = OrderedDict()
+        self._previews: OrderedDict[tuple, s.LeaguePreviewResponse] = OrderedDict()
 
     # ---- season-wide data ------------------------------------------------------------------
 
@@ -843,6 +844,81 @@ class PlannerService:
         return s.LeagueViewResponse(
             gw=g0, league=me.league, ready=bundle.progress.ready, rows=rows,
             players=self._players(referenced, ctx, bundle.ownership, state), clubs=self._clubs(ctx),
+        )
+
+    # ---- the week's league preview (shareable, no team needed) -----------------------------
+
+    def league_preview(self, league_id: int) -> s.LeaguePreviewResponse:
+        """The coming gameweek for a whole league, for a link shared in its group chat: each
+        manager's projection (best XI and captain of their last-deadline squad), the table it
+        projects, last week's captain picks and the league's biggest differential. Uses the top
+        N_RIVALS + 1 on page 1 of the standings, the same squads the rest of the app loads."""
+        ctx = self.context()
+        key = (league_id, ctx.built_at)
+        with self._lock:
+            if key in self._previews:
+                return self._previews[key]
+        response = self._league_preview(league_id, ctx)
+        with self._lock:
+            self._previews[key] = response
+            while len(self._previews) > 4 * PLAN_CACHE_SIZE:
+                self._previews.popitem(last=False)
+        return response
+
+    def _league_preview(self, league_id: int, ctx: SeasonContext) -> s.LeaguePreviewResponse:
+        g0 = ctx.gws[0]
+        page, rows = self._standings(league_id)
+        bootstrap = ctx.data.bootstrap
+        started = latest_started_gameweek(bootstrap.events, self._now())
+        if started is None:
+            raise NotFoundError("The season hasn't started yet.")
+        members = self._rival_ids(rows, None)
+        raw = self.client.many_entry_picks(members, started.id)  # throttled, cached
+        by_entry = {r.entry: r for r in rows}
+        x0 = lambda p: ctx.xpts.get(p, {}).get(g0, 0.0)
+        name = lambda p: ctx.elements[p].web_name
+
+        out: list[s.PreviewRow] = []
+        squads: dict[int, set[int]] = {}
+        captains: dict[int, int] = {}
+        for entry_id in members:
+            r = by_entry[entry_id]
+            picks = EntryPicks.model_validate(raw[entry_id]) if raw.get(entry_id) else None
+            if picks is None:
+                continue  # joined after that deadline: no squad to project
+            squad = [p.element for p in picks.picks if p.element in ctx.elements]
+            squads[entry_id] = set(squad)
+            captain = next((p.element for p in picks.picks if p.is_captain and p.element in ctx.elements), None)
+            if captain is not None:
+                captains[captain] = captains.get(captain, 0) + 1
+            xpts = self._lineup(squad, g0, ctx).xpts
+            out.append(s.PreviewRow(name=r.player_name, entry_name=r.entry_name, rank=r.rank, total=r.total,
+                                    xpts=round(xpts, 1), projected_total=round(r.total + xpts, 1)))
+        if not out:
+            raise NotFoundError("We couldn't load that league's squads yet. Try again in a minute.")
+        for i, row in enumerate(sorted(out, key=lambda r: -r.projected_total), 1):
+            row.projected_rank = i
+        out.sort(key=lambda r: r.rank)
+
+        # The biggest differential: the best-projected player only one manager owns.
+        owners: dict[int, list[int]] = {}
+        for entry_id, squad in squads.items():
+            for p in squad:
+                owners.setdefault(p, []).append(entry_id)
+        solo = [(x0(p), p, owners[p][0]) for p in owners if len(owners[p]) == 1 and len(squads) > 1]
+        differential = None
+        if solo:
+            xp, p, entry_id = max(solo)
+            if xp > 0:
+                differential = s.PreviewDifferential(player=name(p), club=ctx.teams[ctx.elements[p].team].short_name,
+                                                     owner=by_entry[entry_id].player_name, xpts=round(xp, 1))
+        return s.LeaguePreviewResponse(
+            gw=g0, deadline=ctx.events[g0].deadline_time, squads_from_gw=started.id,
+            league=s.LeagueInfo(id=league_id, name=page.league.name, size=None),
+            more_members=page.standings.has_next or len(rows) > len(members),
+            rows=out,
+            captains=[s.PreviewCaptain(player=name(p), managers=n) for p, n in sorted(captains.items(), key=lambda kv: -kv[1])[:3]],
+            differential=differential,
         )
 
     # ---- last gameweek's review ------------------------------------------------------------
