@@ -1,5 +1,5 @@
 {
-"captured_at": "2026-12-06T01:40:33.759685+00:00",
+"captured_at": "2026-12-06T13:27:26.193728+00:00",
 "deadline": "2026-12-12T13:30:00+00:00",
 "gw": 15,
 "players": {
@@ -76,7 +76,7 @@
 "108": {
 "chance_of_playing_next_round": 0,
 "chance_of_playing_this_round": 0,
-"news": "Ankle injury - Expected back 5 Dec",
+"news": "Ankle injury - Expected back 12 Dec",
 "news_added": "2026-11-28T16:30:05.448452+00:00",
 "status": "i"
 },
@@ -853,7 +853,7 @@
 "208": {
 "chance_of_playing_next_round": 0,
 "chance_of_playing_this_round": 0,
-"news": "Groin injury - Expected back 5 Dec",
+"news": "Groin injury - Expected back 13 Dec",
 "news_added": "2026-10-27T10:30:09.385934+00:00",
 "status": "i"
 },
@@ -1796,11 +1796,11 @@
 "status": "a"
 },
 "33": {
-"chance_of_playing_next_round": null,
+"chance_of_playing_next_round": 75,
 "chance_of_playing_this_round": null,
-"news": "",
-"news_added": null,
-"status": "a"
+"news": "Hamstring injury - 75% chance of playing",
+"news_added": "2026-12-06T10:00:05.141137+00:00",
+"status": "d"
 },
 "330": {
 "chance_of_playing_next_round": 100,
@@ -2085,7 +2085,7 @@
 "367": {
 "chance_of_playing_next_round": 0,
 "chance_of_playing_this_round": 0,
-"news": "Calf injury - Expected back 5 Dec",
+"news": "Calf injury - Expected back 12 Dec",
 "news_added": "2026-11-22T16:30:05.520808+00:00",
 "status": "i"
 },
@@ -2790,11 +2790,11 @@
 "status": "a"
 },
 "458": {
-"chance_of_playing_next_round": 50,
+"chance_of_playing_next_round": 100,
 "chance_of_playing_this_round": 50,
-"news": "Unspecified injury - 50% chance of playing",
+"news": "",
 "news_added": "2026-11-05T16:57:40.468946+00:00",
-"status": "d"
+"status": "a"
 },
 "459": {
 "chance_of_playing_next_round": 100,
@@ -3378,11 +3378,11 @@
 "status": "i"
 },
 "533": {
-"chance_of_playing_next_round": 75,
+"chance_of_playing_next_round": 100,
 "chance_of_playing_this_round": 75,
-"news": "Leg injury - 75% chance of playing",
+"news": "",
 "news_added": "2026-12-02T21:30:06.432169+00:00",
-"status": "d"
+"status": "a"
 },
 "534": {
 "chance_of_playing_next_round": null,
@@ -4162,11 +4162,11 @@
 "status": "a"
 },
 "634": {
-"chance_of_playing_next_round": 75,
+"chance_of_playing_next_round": 100,
 "chance_of_playing_this_round": 75,
-"news": "Foot injury - 75% chance of playing",
+"news": "",
 "news_added": "2026-11-29T14:30:06.094566+00:00",
-"status": "d"
+"status": "a"
 },
 "635": {
 "chance_of_playing_next_round": 100,
@@ -4640,7 +4640,7 @@
 "84": {
 "chance_of_playing_next_round": 0,
 "chance_of_playing_this_round": 0,
-"news": "Knee injury - Expected back 5 Dec",
+"news": "Knee injury - Expected back 12 Dec",
 "news_added": "2026-11-16T19:00:05.204970+00:00",
 "status": "i"
 },
@@ -4689,7 +4689,7 @@
 "90": {
 "chance_of_playing_next_round": 0,
 "chance_of_playing_this_round": 0,
-"news": "Hamstring injury - Expected back 5 Dec",
+"news": "Hamstring injury - Expected back 12 Dec",
 "news_added": "2026-11-17T11:00:05.107723+00:00",
 "status": "i"
 },
@@ -4752,7 +4752,7 @@
 "99": {
 "chance_of_playing_next_round": 0,
 "chance_of_playing_this_round": 0,
-"news": "Lack of match fitness - Expected back 5 Dec",
+"news": "Lack of match fitness - Expected back 12 Dec",
 "news_added": "2026-07-23T12:01:23.384798+00:00",
 "status": "i"
 }
