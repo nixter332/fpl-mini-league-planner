@@ -1,5 +1,5 @@
 {
-"captured_at": "2026-12-15T05:02:44.508075+00:00",
+"captured_at": "2026-12-16T03:42:57.636377+00:00",
 "deadline": "2026-12-19T11:00:00+00:00",
 "gw": 16,
 "players": {
@@ -377,7 +377,7 @@
 "147": {
 "chance_of_playing_next_round": 75,
 "chance_of_playing_this_round": 100,
-"news": "Unspecified injury - 75% chance of playing",
+"news": "Calf injury - 75% chance of playing",
 "news_added": "2026-12-14T21:30:06.083509+00:00",
 "status": "d"
 },
@@ -2057,7 +2057,7 @@
 "363": {
 "chance_of_playing_next_round": 0,
 "chance_of_playing_this_round": 0,
-"news": "Knee injury - Unknown return date",
+"news": "Knee injury - Expected back 30 Dec",
 "news_added": "2026-07-23T12:01:23.596909+00:00",
 "status": "i"
 },
@@ -2139,11 +2139,11 @@
 "status": "u"
 },
 "374": {
-"chance_of_playing_next_round": 100,
+"chance_of_playing_next_round": 0,
 "chance_of_playing_this_round": 100,
-"news": "",
-"news_added": "2026-07-23T12:01:23.612529+00:00",
-"status": "a"
+"news": "Muscular injury - Expected back 30 Jan",
+"news_added": "2026-12-15T15:30:05.386794+00:00",
+"status": "i"
 },
 "375": {
 "chance_of_playing_next_round": null,
@@ -3373,7 +3373,7 @@
 "532": {
 "chance_of_playing_next_round": 0,
 "chance_of_playing_this_round": 0,
-"news": "Hamstring injury - Unknown return date",
+"news": "Hamstring injury - Expected back 2 Jan",
 "news_added": "2026-09-25T21:30:10.370384+00:00",
 "status": "i"
 },
@@ -3485,7 +3485,7 @@
 "547": {
 "chance_of_playing_next_round": 0,
 "chance_of_playing_this_round": 0,
-"news": "Knee injury - Unknown return date",
+"news": "Knee injury - Expected back 2 Jan",
 "news_added": "2026-09-09T14:00:08.462705+00:00",
 "status": "i"
 },
@@ -4463,11 +4463,11 @@
 "status": "a"
 },
 "673": {
-"chance_of_playing_next_round": null,
+"chance_of_playing_next_round": 0,
 "chance_of_playing_this_round": null,
-"news": "",
-"news_added": null,
-"status": "a"
+"news": "Ankle injury - Unknown return date",
+"news_added": "2026-12-15T19:00:06.448648+00:00",
+"status": "i"
 },
 "674": {
 "chance_of_playing_next_round": null,
