@@ -1,5 +1,5 @@
 {
-"captured_at": "2026-12-19T19:49:28.406210+00:00",
+"captured_at": "2026-12-19T22:59:53.227286+00:00",
 "deadline": "2026-12-26T11:00:00+00:00",
 "gw": 17,
 "players": {
@@ -3840,11 +3840,11 @@
 "status": "a"
 },
 "593": {
-"chance_of_playing_next_round": 100,
+"chance_of_playing_next_round": 75,
 "chance_of_playing_this_round": 100,
-"news": "",
-"news_added": "2026-12-06T15:00:05.854343+00:00",
-"status": "a"
+"news": "Hamstring injury - 75% chance of playing",
+"news_added": "2026-12-19T21:30:07.421023+00:00",
+"status": "d"
 },
 "594": {
 "chance_of_playing_next_round": null,
