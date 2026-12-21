@@ -1,5 +1,5 @@
 {
-"captured_at": "2026-12-20T20:02:33.004932+00:00",
+"captured_at": "2026-12-21T17:53:44.047662+00:00",
 "deadline": "2026-12-26T11:00:00+00:00",
 "gw": 17,
 "players": {
@@ -1609,7 +1609,7 @@
 "305": {
 "chance_of_playing_next_round": 75,
 "chance_of_playing_this_round": 100,
-"news": "Unspecified injury - 75% chance of playing",
+"news": "Illness - 75% chance of playing",
 "news_added": "2026-12-20T15:00:06.505920+00:00",
 "status": "d"
 },
@@ -1705,11 +1705,11 @@
 "status": "u"
 },
 "318": {
-"chance_of_playing_next_round": 100,
+"chance_of_playing_next_round": 75,
 "chance_of_playing_this_round": 100,
-"news": "",
-"news_added": "2026-08-25T11:30:07.532993+00:00",
-"status": "a"
+"news": "Illness - 75% chance of playing",
+"news_added": "2026-12-21T10:30:07.302825+00:00",
+"status": "d"
 },
 "319": {
 "chance_of_playing_next_round": 0,
