@@ -1,5 +1,5 @@
 {
-"captured_at": "2026-12-21T17:53:44.047662+00:00",
+"captured_at": "2026-12-22T02:07:57.844876+00:00",
 "deadline": "2026-12-26T11:00:00+00:00",
 "gw": 17,
 "players": {
@@ -389,11 +389,11 @@
 "status": "i"
 },
 "149": {
-"chance_of_playing_next_round": null,
+"chance_of_playing_next_round": 0,
 "chance_of_playing_this_round": null,
-"news": "",
-"news_added": null,
-"status": "a"
+"news": "Suspended until 30 Dec",
+"news_added": "2026-12-21T21:00:06.900717+00:00",
+"status": "s"
 },
 "15": {
 "chance_of_playing_next_round": null,
@@ -459,11 +459,11 @@
 "status": "a"
 },
 "158": {
-"chance_of_playing_next_round": 100,
+"chance_of_playing_next_round": 75,
 "chance_of_playing_this_round": 100,
-"news": "",
-"news_added": "2026-09-26T05:30:09.245832+00:00",
-"status": "a"
+"news": "Unspecified injury - 75% chance of playing",
+"news_added": "2026-12-21T19:00:07.036652+00:00",
+"status": "d"
 },
 "159": {
 "chance_of_playing_next_round": 100,
@@ -480,11 +480,11 @@
 "status": "a"
 },
 "160": {
-"chance_of_playing_next_round": 0,
+"chance_of_playing_next_round": 100,
 "chance_of_playing_this_round": 0,
-"news": "Ineligible to face parent club - Expected back 21 Dec",
+"news": "",
 "news_added": "2026-12-13T19:00:06.022981+00:00",
-"status": "n"
+"status": "a"
 },
 "161": {
 "chance_of_playing_next_round": null,
@@ -515,11 +515,11 @@
 "status": "a"
 },
 "165": {
-"chance_of_playing_next_round": 75,
+"chance_of_playing_next_round": 100,
 "chance_of_playing_this_round": 75,
-"news": "Thigh injury - 75% chance of playing",
+"news": "",
 "news_added": "2026-10-24T16:30:09.687729+00:00",
-"status": "d"
+"status": "a"
 },
 "166": {
 "chance_of_playing_next_round": null,
@@ -3427,11 +3427,11 @@
 "status": "a"
 },
 "54": {
-"chance_of_playing_next_round": 100,
+"chance_of_playing_next_round": 0,
 "chance_of_playing_this_round": 100,
-"news": "",
-"news_added": "2026-09-16T19:30:08.742410+00:00",
-"status": "a"
+"news": "Suspended until 2 Jan",
+"news_added": "2026-12-21T21:30:05.731548+00:00",
+"status": "s"
 },
 "540": {
 "chance_of_playing_next_round": 0,
