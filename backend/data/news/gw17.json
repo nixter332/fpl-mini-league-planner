@@ -1,5 +1,5 @@
 {
-"captured_at": "2026-12-24T00:19:10.630603+00:00",
+"captured_at": "2026-12-24T18:42:45.727971+00:00",
 "deadline": "2026-12-26T11:00:00+00:00",
 "gw": 17,
 "players": {
@@ -1271,11 +1271,11 @@
 "status": "a"
 },
 "262": {
-"chance_of_playing_next_round": 75,
+"chance_of_playing_next_round": 100,
 "chance_of_playing_this_round": 75,
-"news": "Hip injury - 75% chance of playing",
+"news": "",
 "news_added": "2026-11-20T11:30:05.541395+00:00",
-"status": "d"
+"status": "a"
 },
 "263": {
 "chance_of_playing_next_round": null,
@@ -1607,11 +1607,11 @@
 "status": "a"
 },
 "305": {
-"chance_of_playing_next_round": 75,
+"chance_of_playing_next_round": 100,
 "chance_of_playing_this_round": 100,
-"news": "Illness - 75% chance of playing",
+"news": "",
 "news_added": "2026-12-20T15:00:06.505920+00:00",
-"status": "d"
+"status": "a"
 },
 "306": {
 "chance_of_playing_next_round": null,
@@ -1705,11 +1705,11 @@
 "status": "u"
 },
 "318": {
-"chance_of_playing_next_round": 75,
+"chance_of_playing_next_round": 100,
 "chance_of_playing_this_round": 100,
-"news": "Illness - 75% chance of playing",
+"news": "",
 "news_added": "2026-12-21T10:30:07.302825+00:00",
-"status": "d"
+"status": "a"
 },
 "319": {
 "chance_of_playing_next_round": 0,
@@ -4169,11 +4169,11 @@
 "status": "a"
 },
 "635": {
-"chance_of_playing_next_round": 75,
+"chance_of_playing_next_round": 100,
 "chance_of_playing_this_round": 75,
-"news": "Muscular injury - 75% chance of playing",
+"news": "",
 "news_added": "2026-12-06T15:00:05.894880+00:00",
-"status": "d"
+"status": "a"
 },
 "636": {
 "chance_of_playing_next_round": null,
