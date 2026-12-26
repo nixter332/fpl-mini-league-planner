@@ -1,5 +1,5 @@
 {
-"captured_at": "2026-12-26T20:07:15.541272+00:00",
+"captured_at": "2026-12-26T23:39:18.829706+00:00",
 "deadline": "2026-12-29T18:00:00+00:00",
 "gw": 18,
 "players": {
@@ -1082,11 +1082,11 @@
 "status": "a"
 },
 "238": {
-"chance_of_playing_next_round": 100,
+"chance_of_playing_next_round": 0,
 "chance_of_playing_this_round": 100,
-"news": "",
-"news_added": "2026-10-24T14:30:09.610430+00:00",
-"status": "a"
+"news": "Ineligible to face parent club - Expected back 1 Jan",
+"news_added": "2026-12-26T22:30:05.992933+00:00",
+"status": "n"
 },
 "239": {
 "chance_of_playing_next_round": 100,
@@ -1691,11 +1691,11 @@
 "status": "a"
 },
 "316": {
-"chance_of_playing_next_round": 100,
+"chance_of_playing_next_round": 75,
 "chance_of_playing_this_round": 100,
-"news": "",
-"news_added": "2026-08-31T09:30:08.306145+00:00",
-"status": "a"
+"news": "Unspecified injury - 75% chance of playing",
+"news_added": "2026-12-26T20:30:06.695036+00:00",
+"status": "d"
 },
 "317": {
 "chance_of_playing_next_round": 0,
@@ -2839,11 +2839,11 @@
 "status": "u"
 },
 "464": {
-"chance_of_playing_next_round": 0,
+"chance_of_playing_next_round": 100,
 "chance_of_playing_this_round": 0,
-"news": "Suspended until 30 Dec",
+"news": "",
 "news_added": "2026-12-19T15:30:06.535492+00:00",
-"status": "s"
+"status": "a"
 },
 "465": {
 "chance_of_playing_next_round": 100,
@@ -3441,11 +3441,11 @@
 "status": "u"
 },
 "541": {
-"chance_of_playing_next_round": 100,
+"chance_of_playing_next_round": 25,
 "chance_of_playing_this_round": 100,
-"news": "",
-"news_added": "2026-11-29T15:30:06.231871+00:00",
-"status": "a"
+"news": "Muscular injury - 25% chance of playing",
+"news_added": "2026-12-26T20:30:06.863910+00:00",
+"status": "d"
 },
 "542": {
 "chance_of_playing_next_round": 50,
@@ -4561,6 +4561,27 @@
 "status": "a"
 },
 "686": {
+"chance_of_playing_next_round": null,
+"chance_of_playing_this_round": null,
+"news": "",
+"news_added": null,
+"status": "a"
+},
+"687": {
+"chance_of_playing_next_round": null,
+"chance_of_playing_this_round": null,
+"news": "",
+"news_added": null,
+"status": "a"
+},
+"688": {
+"chance_of_playing_next_round": null,
+"chance_of_playing_this_round": null,
+"news": "",
+"news_added": null,
+"status": "a"
+},
+"689": {
 "chance_of_playing_next_round": null,
 "chance_of_playing_this_round": null,
 "news": "",
