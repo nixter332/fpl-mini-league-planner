@@ -7,6 +7,7 @@ ownership split agreed with Nikhil):
                                                  + (1 - w*captain_p) * captain[p,g]
                                                  + bench_weight_p * (squad[p,g] - start[p,g]) )
               - (hit_cost + hit_margin) * sum_g hits[g]     (margin: decision only)
+              - transfer_margin * transfers outside Wildcard/Free Hit weeks   (decision only)
               + ft_value * free transfers still held after the last GW
               + chip points for chips played in forced weeks (Triple Captain: the captain
                 again; Bench Boost: the bench)
@@ -87,6 +88,10 @@ class Settings:
     # are optimistic (the solver picks the luckiest-looking moves), so a hit that only just beats
     # 4 tends not to pay back. Decision only: reported points still count a hit as 4.
     hit_margin: float = 0.0
+    # Points every transfer (free or not) must clear before the planner makes it; decision only.
+    # Bought players are overrated (projected 15.4, scored 11.6 over 911 backtest transfers), so a
+    # move that only just beats keeping the squad tends not to pay. Not in Wildcard or Free Hit weeks.
+    transfer_margin: float = 0.0
     max_free_transfers: int = MAX_FREE_TRANSFERS
     time_limit: float = 20.0  # per solve; make_plans sets tighter limits from its budget
     chips: tuple[ChipWindow, ...] = ()  # chips the manager has left (SquadState.chips)
@@ -258,8 +263,9 @@ def solve(
                 terms.append(d * x * cap_w * tcap[p, g])
             if (p, g) in bbp:
                 terms.append(d * x * (start_w - bench_w) * bbp[p, g])
+    margin = settings.transfer_margin * pulp.lpSum(buy[p, g] for p in P for g in G if not transfer_chip[g]) if settings.transfer_margin else 0
     prob += (pulp.lpSum(terms) - (settings.hit_cost + settings.hit_margin) * pulp.lpSum(hits.values())
-             + settings.ft_value * ft_end)
+             + settings.ft_value * ft_end - margin)
 
     for g in tc_gws:
         prob += pulp.lpSum(tcap[p, g] for p in P) == pulp.lpSum(chip_at(TRIPLE_CAPTAIN, g))

@@ -246,3 +246,12 @@ def test_hit_margin_only_takes_hits_that_clear_it(pool, manager_state) -> None:
     strict = solve(pool, manager_state, Settings(GWS, strategy="protect", max_hits=3, hit_margin=100.0, time_limit=20))
     assert strict.total_hits == 0
     assert loose.total_hits >= strict.total_hits
+
+
+def test_transfer_margin_makes_fewer_moves(pool, manager_state) -> None:
+    """A margin per transfer (decision only) means fewer, surer moves; a huge one means none."""
+    moves = lambda sol: sum(len(g.transfers_in) for g in sol.gameweeks)
+    loose = solve(pool, manager_state, Settings(GWS, strategy="protect", time_limit=20))
+    strict = solve(pool, manager_state, Settings(GWS, strategy="protect", transfer_margin=100.0, time_limit=20))
+    assert moves(strict) == 0
+    assert moves(loose) >= moves(strict)
