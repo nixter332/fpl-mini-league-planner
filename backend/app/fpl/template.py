@@ -53,3 +53,8 @@ def load_latest(max_gw: int, folder: Path = TEMPLATE_DIR) -> dict[str, Any] | No
         return json.loads(best[1].read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+
+
+def owned_shares(summary: dict[str, Any] | None) -> dict[int, float]:
+    """element -> share of the top managers who own him, from a summary (empty if None or {})."""
+    return {int(k): v[0] for k, v in (summary or {}).get("players", {}).items()}

@@ -62,6 +62,8 @@ def _player(resp: s.PlansResponse, pid: int, gws: list[int]) -> dict[str, Any]:
     }
     if n:
         card["rivals_owning"] = f"{p.rivals_owned} of {n}"
+    if p.top_owned is not None:
+        card["top_thousand_managers_owning"] = f"{round(100 * p.top_owned)}%"
     return card
 
 
@@ -95,6 +97,8 @@ def _xpts(resp: s.PlansResponse, pid: int, gw: int) -> float:
 
 def _captain(resp: s.PlansResponse, pid: int, gw: int) -> dict[str, Any]:
     out: dict[str, Any] = {"name": resp.players[pid].name, "expected_points": r1(_xpts(resp, pid, gw))}
+    if resp.players[pid].top_owned is not None:
+        out["top_thousand_managers_owning"] = f"{round(100 * resp.players[pid].top_owned)}%"
     if resp.standing and resp.standing.n_rivals:
         out["rivals_who_captained_him_last_week"] = f"{resp.players[pid].rivals_captained} of {resp.standing.n_rivals}"
     return out
@@ -184,6 +188,8 @@ def build_summary(resp: s.PlansResponse, plan: s.Plan) -> dict[str, Any]:
         "money_in_bank_m": r1(resp.bank / 10),
         "chips_left": [f"{c.label} (until GW{c.stop})" for c in resp.chips_left],
         "plan": plan_facts,
+        **({"top_thousand_managers": "the top 1,000 managers in the overall league, as of the last deadline"}
+           if any(p.top_owned is not None for p in resp.players.values()) else {}),
         "other_plans": [
             {
                 "recommended": o.rank == 1,

@@ -341,7 +341,8 @@ function PlanCard({ plan, data, params, href, onAllowHits, onPlayer }: { plan: P
   const name = (id: number) => data.players[id]?.name ?? `#${id}`;
   const meta = (id: number, price: number) => {
     const p = data.players[id];
-    return `${p.club} · ${money(price)}${n ? ` · own ${p.rivals_owned}/${n}` : ""}`;
+    const top = p.top_owned != null ? ` · top 1k ${Math.round(100 * p.top_owned)}%` : "";
+    return `${p.club} · ${money(price)}${n ? ` · own ${p.rivals_owned}/${n}` : ""}${top}`;
   };
   return (
     <div

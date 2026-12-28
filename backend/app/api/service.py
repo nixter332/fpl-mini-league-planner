@@ -21,14 +21,14 @@ from app.api.kits import GOALKEEPER, kit_for
 from app.fpl.client import FPLClient, FPLNotFound
 from app.fpl.gameweeks import latest_finished_gameweek, latest_started_gameweek, next_actionable_gameweek
 from app.fpl.links import parse_link
-from app.fpl.template import load_latest as load_template
+from app.fpl.template import load_latest as load_template, owned_shares
 from app.news.feeds import NewsFeed
 from app.news.match import Matcher
 from app.fpl.models import Bootstrap, Element, Entry, EntryPicks, Event, EventLive, Fixture, LeagueStandings, Team
 from app.model.history import SeasonData
 from app.model.project import project
 from app.model.scoring import GKP, POSITION_CODES
-from app.optimizer.inputs import build_pool, load_state
+from app.optimizer.inputs import build_pool, load_state, with_crowd
 from app.optimizer.lineup import Lineup, best_lineup
 from app.optimizer.ownership import NO_RIVALS, LeagueOwnership, league_ownership
 from app.optimizer.plans import Plan as OptPlan
@@ -452,6 +452,7 @@ class PlannerService:
         if not set(keep) <= owned:
             raise InvalidRequestError("You can only keep players who are in your squad.")
         pool = [p for p in build_pool(ctx.data.bootstrap, ctx.projection, state, gws) if p.element in owned or p.element not in ban]
+        pool = with_crowd(pool, owned_shares(self._template_file(state.picks_gw)))
         plan_set = make_plans(pool, state, settings, ownership)
         g0 = gws[0]
         rivals_avg = self._rivals_avg(bundle, g0, ctx) if bundle else None
@@ -867,12 +868,17 @@ class PlannerService:
         others.sort(key=lambda x: (-(x[0] > 0), -x[1].published.timestamp()))
         return s.NewsOut(sources=self.news.sources, yours=yours[:NEWS_SHOWN], availability=[o for _, o in others][:NEWS_SHOWN])
 
+    def _template_file(self, gw: int) -> dict:
+        """The newest top-1k summary up to `gw` ({} if none yet), read once per process."""
+        data = self._template_files.get(gw)
+        if data is None:
+            data = self._template_files[gw] = load_template(gw) or {}
+        return data
+
     def _template(self, state: SquadState, ctx: SeasonContext) -> s.TemplateOut | None:
         """The user's squad against what the top managers own (backend/data/template, saved once
         per gameweek by a scheduled Action; never fetched here). None until a file exists."""
-        data = self._template_files.get(state.picks_gw)
-        if data is None:
-            data = self._template_files[state.picks_gw] = load_template(state.picks_gw) or {}
+        data = self._template_file(state.picks_gw)
         if not data:
             return None
         shares = {int(k): v for k, v in data["players"].items() if int(k) in ctx.elements}
@@ -1275,6 +1281,7 @@ class PlannerService:
         """gws: the weeks shown per player (default: the team view's 5)."""
         gws = ctx.gws if gws is None else gws
         sell = {p.element: p.sell_price for p in state.players}
+        top = owned_shares(self._template_file(state.picks_gw))
         out = {}
         for pid in ids:
             e = ctx.elements[pid]
@@ -1284,6 +1291,7 @@ class PlannerService:
                 doubtful=e.status in DOUBT_STATUSES or (e.chance_of_playing_next_round not in (None, 100)),
                 rivals_owned=ownership.owned.get(pid, 0),
                 rivals_captained=round(ownership.captain_share(pid) * ownership.n_rivals),
+                top_owned=top.get(pid, 0.0) if top else None,
                 gws=[
                     s.PlayerGw(gw=g, fixture=ctx.fixture_labels.get((e.team, g), "—"), xpts=ctx.xpts.get(pid, {}).get(g, 0.0),
                                difficulty=ctx.fixture_difficulty.get((e.team, g), []))

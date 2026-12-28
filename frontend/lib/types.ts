@@ -32,6 +32,7 @@ export interface Player {
   doubtful: boolean;
   rivals_owned: number;
   rivals_captained: number;
+  top_owned?: number | null; // share of the top 1k managers who own him (null: none saved yet)
   gws: PlayerGw[];
 }
 

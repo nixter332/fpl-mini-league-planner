@@ -64,6 +64,7 @@ class Player(BaseModel):
     doubtful: bool  # show the "!" flag
     rivals_owned: int  # rivals with him in their 15
     rivals_captained: int = 0  # rivals who captained him in the GW their picks are from
+    top_owned: float | None = None  # share of the top 1k managers who own him (None: no summary saved yet)
     gws: list[PlayerGw]
 
 

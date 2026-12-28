@@ -175,3 +175,17 @@ def test_facts_describe_chips(api: TestClient) -> None:
     # "GW11" etc. in labels: the numbers are all in the facts, so the trust check allows them
     text = facts_text(facts)
     assert check("Your Free Hit in GW11 brings in a one-week squad.", "None.", text, get_service().known_names()) == []
+
+
+def test_facts_say_what_the_top_managers_own(plans: s.PlansResponse) -> None:
+    """With a top-1k summary saved, each player's card and the captain carry the share owning
+    him, and the facts define who "the top 1,000" are (so the trust check allows the number)."""
+    assert "top_thousand_managers" not in build_summary(plans, plans.plans[0])  # fixtures predate any summary
+    with_top = plans.model_copy(update={"players": {k: p.model_copy(update={"top_owned": 0.62}) for k, p in plans.players.items()}})
+    summary = build_summary(with_top, with_top.plans[0])
+    assert "1,000" in summary["top_thousand_managers"]
+    assert summary["plan"]["captain_this_gameweek"]["top_thousand_managers_owning"] == "62%"
+    for move in summary["plan"]["transfers"]:
+        assert move["in"]["top_thousand_managers_owning"] == "62%"
+    text = facts_text(summary)
+    assert not check("62% of the top 1,000 managers own him.", "He could blank.", text, [])
