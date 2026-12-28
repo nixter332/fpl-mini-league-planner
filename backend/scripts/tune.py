@@ -31,6 +31,7 @@ from typing import Any
 from app.fpl.client import FPLClient
 from app.fpl.models import EntryHistory, EntryPicks, LeagueStandings, Transfer
 from app.model.project import project
+from app.model.saved_news import load_saved_news, with_saved_news
 from app.optimizer.chips import BENCH_BOOST, FREE_HIT, TRIPLE_CAPTAIN, WILDCARD, chips_left, window_for
 from app.optimizer.inputs import build_pool
 from app.optimizer.lineup import best_lineup
@@ -44,37 +45,34 @@ from scripts.collect_managers import LEAGUES
 
 SAMPLE = Path("data/cache/manager-sample")
 OUT = Path("data/cache/tune")
-HORIZON = 4
+HORIZON = 4  # the app's horizon; a config can set "horizon"
+MAX_HORIZON = 6  # projections are made this far ahead so every config can use them
+CROWD_BANDS = ("rank ~1k", "India top 200")  # "the crowd": the sample's best managers
 FIRST_HALF_END = 19
 
-# The app's settings today: Protect, no hits, saved FT 1.5, BB/TC keep 8/6, planner plays chips;
-# Wildcard/Free Hit when the best plan with it beats the best without by these xPts.
-# Run 1 (9 Nov 2026, results in data/cache/tune-v1/) used wc_bar 10, fh_bar 4 and saved FT 1.5;
-# the app then dropped the chip advice and moved to 3, so the base below is the app after that.
-BASE: dict[str, Any] = {"strategy": "protect", "max_hits": 0, "chips": "planner", "wc_bar": None, "fh_bar": None}
+# Run 4 (Dec 2026): the app as it is now, with chips matched to the real manager (same chip, same
+# week, so the comparison is about transfers and captains) and the injury news saved before each
+# deadline from GW11 (data/news/). Earlier runs' configs and bases are in git history and
+# docs/backtest-plans.md; their results are in data/cache/tune-v1/ .. tune-v3/.
+BASE: dict[str, Any] = {"strategy": "protect", "max_hits": 0, "chips": "matched", "wc_bar": None, "fh_bar": None, "news": True}
 CONFIGS: dict[str, dict[str, Any]] = {
     "base": {},
-    # Players you'd buy are overrated (scripts/diagnose_transfers.py): shrink their projections
-    # by this share when planning (scoring still uses real points).
-    "buy discount 10%": {"buy_discount": 0.10},
-    "buy discount 20%": {"buy_discount": 0.20},
-    "buy discount 30%": {"buy_discount": 0.30},
-    # Run 3 (20 Nov 2026): projections improve as the season goes on, so the overrating may
-    # shrink too. This one starts at 30% in GW4 and fades to 0 by GW19.
-    "buy discount 30% fading": {"buy_discount": 0.30, "buy_discount_fade": 19},
-    "no chips": {"chips": None},
-    "chips matched to the real manager": {"chips": "matched"},
-    "WC bar 15": {"wc_bar": 15.0},
-    "WC never": {"wc_bar": None},
-    "FH never": {"fh_bar": None},
-    "BB/TC keep low (4/3)": {"chip_keep": ((BENCH_BOOST, 4.0), (TRIPLE_CAPTAIN, 3.0))},
-    "BB/TC keep high (12/9)": {"chip_keep": ((BENCH_BOOST, 12.0), (TRIPLE_CAPTAIN, 9.0))},
-    "saved FT worth 0": {"ft_value": 0.0},
-    "saved FT worth 3": {"ft_value": 3.0},
-    "1 hit allowed": {"max_hits": 1},
-    "1 hit, margin 2": {"max_hits": 1, "hit_margin": 2.0},
-    "2 hits, margin 4": {"max_hits": 2, "hit_margin": 4.0},
+    "no injury news": {"news": False},
+    # Every transfer must clear this many points (decision only), as the hit margin does for hits.
+    "transfer margin 1": {"transfer_margin": 1.0},
+    "transfer margin 2": {"transfer_margin": 2.0},
+    # Shrink the projections of players you don't own, more for those with few minutes so far:
+    # xPts x (1 - d * k / (k + full games played)). Targets the overrating of bought players.
+    "few-minutes shrink": {"shrink": (0.5, 3.0)},
+    # Add c x (share of the sample's top managers who owned him at the last deadline) per week.
+    "crowd +1": {"crowd": 1.0},
+    "crowd +2": {"crowd": 2.0},
+    "horizon 3": {"horizon": 3},
+    "horizon 6": {"horizon": 6},
+    "decay 0.75": {"decay": 0.75},  # later weeks count less (the app uses 0.9)
+    "decay 1.0": {"decay": 1.0},
 }
+PLAN_KEYS = ("chips", "wc_bar", "fh_bar", "news", "horizon", "shrink", "crowd", "buy_discount", "buy_discount_fade")
 # Estimated value of a first-half chip still unused at the end (it can still be played by GW19).
 # Bench Boost and Triple Captain are measured from the sample's real chip weeks; Wildcard and
 # Free Hit are assumptions (their value can't be read off one week's points: measuring a Free
@@ -90,9 +88,10 @@ def result_path(name: str) -> Path:
     return OUT / (re.sub(r"[^\w .,()-]+", "-", name) + ".jsonl")
 
 
-def _init(data, projections, exists, start: int, end: int, league_picks) -> None:
+def _init(data, projections, exists, start: int, end: int, league_picks, minutes=None, crowd=None) -> None:
     _W.update(
         data=data, projections=projections, exists=exists, start=start, end=end, league_picks=league_picks,
+        minutes=minutes or {}, crowd=crowd or {},
         elements={e.id: e for e in data.bootstrap.elements},
         position={e.id: e.element_type for e in data.bootstrap.elements},
         live={gw: {el.id: el.stats for el in data.live[gw].elements} for gw in range(start, end + 1)},
@@ -133,16 +132,18 @@ def simulate(manager: dict, name: str, cfg: dict) -> dict:
     if manager["league"]:
         rivals = {e: p for e, p in W["league_picks"][manager["league"]].items() if e != manager["entry"]}
 
-    settings_kw = {k: v for k, v in cfg.items() if k not in ("chips", "wc_bar", "fh_bar", "buy_discount", "buy_discount_fade")}
+    settings_kw = {k: v for k, v in cfg.items() if k not in PLAN_KEYS}
     base_discount, fade = cfg.get("buy_discount", 0.0), cfg.get("buy_discount_fade")
+    horizon, news = cfg.get("horizon", HORIZON), cfg.get("news", False)
     state, pts, played, hits = first, {}, {}, 0
     for gw in gws:
-        targets = tuple(g for g in range(gw, gw + HORIZON) if g <= len(W["data"].bootstrap.events))
+        targets = tuple(g for g in range(gw, gw + horizon) if g <= len(W["data"].bootstrap.events))
         ownership = (
             league_ownership(EntryPicks.model_validate(p[str(gw - 1)]) for p in rivals.values() if str(gw - 1) in p)
             if rivals else NO_RIVALS
         )
-        pool = build_pool(W["data"].bootstrap, W["projections"][gw], state, targets, available=W["exists"][gw])
+        pool = build_pool(W["data"].bootstrap, W["projections"][gw, news], state, targets, available=W["exists"][gw])
+        pool = adjust_pool(pool, set(state.element_ids), cfg, gw, W["minutes"].get(gw, {}), W["crowd"].get(gw, {}))
         discount = base_discount * (max(0.0, (fade - gw) / (fade - 4)) if fade else 1.0)
         if discount:
             owned = set(state.element_ids)
@@ -161,7 +162,7 @@ def simulate(manager: dict, name: str, cfg: dict) -> dict:
     real_left = chips_left(W["data"].bootstrap.chips, [c for c in history.chips if c.event <= end], end + 1)
     hold = {}
     for gw in gws:
-        lu = best_lineup(first.element_ids, W["position"], {int(e): float(v) for (e, g), v in W["projections"][gw]["xpts"].items() if g == gw})
+        lu = best_lineup(first.element_ids, W["position"], {int(e): float(v) for (e, g), v in W["projections"][gw, news]["xpts"].items() if g == gw})
         stats = W["live"][gw]
         hold[gw] = score_week(lu.starting, lu.bench, lu.captain, lu.vice, W["position"],
                               {e: s.minutes for e, s in stats.items()}, {e: s.total_points for e, s in stats.items()}).points
@@ -172,6 +173,37 @@ def simulate(manager: dict, name: str, cfg: dict) -> dict:
         "sim_unused": sorted(c.name for c in state.chips if c.stop <= FIRST_HALF_END),
         "real_unused": sorted(c.name for c in real_left if c.stop <= FIRST_HALF_END),
     }
+
+
+def adjust_pool(pool, owned: set[int], cfg: dict, gw: int, minutes: dict[int, int], crowd: dict[int, float]):
+    """The config's changes to the projections the planner sees (scoring still uses real points).
+
+    shrink (d, k): players you don't own are scaled by 1 - d * k / (k + full games so far), so a
+    new or rarely used player is shrunk most. crowd c: every player gains c x the share of the
+    sample's top managers who owned him at the last deadline, in every week."""
+    shrink, crowd_w = cfg.get("shrink"), cfg.get("crowd", 0.0)
+    if not shrink and not crowd_w:
+        return pool
+    out = []
+    for p in pool:
+        factor = 1.0
+        if shrink and p.element not in owned:
+            d, k = shrink
+            factor = 1 - d * k / (k + minutes.get(p.element, 0) / 90)
+        bonus = crowd_w * crowd.get(p.element, 0.0)
+        out.append(replace(p, xpts={g: x * factor + bonus for g, x in p.xpts.items()}))
+    return out
+
+
+def projections_for(data, gw: int, news: bool):
+    """Projections made before GW{gw}'s deadline: with the injury news saved then (if asked for
+    and saved; from GW11), else with everyone available, as in earlier runs."""
+    targets = tuple(g for g in range(gw, gw + MAX_HORIZON) if g <= len(data.bootstrap.events))
+    saved = load_saved_news(gw) if news else None
+    if saved is None:
+        return project(data, train_through=gw - 1, target_gws=targets, use_availability=False)
+    replayed = replace(data, bootstrap=with_saved_news(data.bootstrap, saved))
+    return project(replayed, train_through=gw - 1, target_gws=targets, use_availability=True)
 
 
 def _task(manager: dict, name: str, cfg: dict) -> tuple[str, dict | None, str | None]:
@@ -210,11 +242,29 @@ def run(names: list[str], start: int, end: int, workers: int) -> None:
     sample = load_sample()
     data = load_live()
     print(f"{len(sample)} managers; GW{start}-GW{end}; configs: {', '.join(names)}", flush=True)
+    cfgs = [{**BASE, **CONFIGS[n]} for n in names]
     projections = {}
     for gw in range(start, end + 1):
-        targets = tuple(g for g in range(gw, gw + HORIZON) if g <= len(data.bootstrap.events))
-        projections[gw] = project(data, train_through=gw - 1, target_gws=targets, use_availability=False)
+        for news in sorted({c.get("news", False) for c in cfgs}):
+            projections[gw, news] = projections_for(data, gw, news)
     exists = {gw: frozenset(el.id for el in data.live[gw].elements) for gw in range(start, end + 1)}
+    # Season minutes before each deadline (for the shrink), and the crowd's ownership at the last one.
+    minutes: dict[int, dict[int, int]] = {}
+    running: dict[int, int] = {}
+    for gw in range(1, end + 1):
+        if gw >= start:
+            minutes[gw] = dict(running)
+        for el in data.live[gw].elements:
+            running[el.id] = running.get(el.id, 0) + el.stats.minutes
+    crowd: dict[int, dict[int, float]] = {}
+    top = [m for m in sample if m["band"] in CROWD_BANDS]
+    for gw in range(start, end + 1):
+        squads = [EntryPicks.model_validate(m["picks"][str(gw - 1)]) for m in top if str(gw - 1) in m["picks"]]
+        counts: dict[int, int] = {}
+        for sq in squads:
+            for pk in sq.picks:
+                counts[pk.element] = counts.get(pk.element, 0) + 1
+        crowd[gw] = {e: n / len(squads) for e, n in counts.items()} if squads else {}
     # Rivals: every member of each league (someone in several leagues is in the sample once).
     by_entry = {m["entry"]: m for m in sample}
     league_picks: dict[int, dict[int, dict]] = {}
@@ -234,7 +284,7 @@ def run(names: list[str], start: int, end: int, workers: int) -> None:
         tasks += [(m, name, cfg) for m in sample if m["entry"] not in done and str(start - 1) in m["picks"]]
     print(f"{len(tasks)} simulations to run", flush=True)
     started = time.perf_counter()
-    with ProcessPoolExecutor(max_workers=workers, initializer=_init, initargs=(data, projections, exists, start, end, league_picks)) as pool:
+    with ProcessPoolExecutor(max_workers=workers, initializer=_init, initargs=(data, projections, exists, start, end, league_picks, minutes, crowd)) as pool:
         futures = [pool.submit(_task, *t) for t in tasks]
         for i, fut in enumerate(as_completed(futures), 1):
             name, result, error = fut.result()
@@ -259,9 +309,13 @@ def report(start: int, end: int) -> str:
         f"GW{start}-GW{end}. Totals over the window, net of hits. Unused first-half chips at the end are credited at "
         + ", ".join(f"{k} {v:.1f}" for k, v in credit.items()) + " (planner and real manager alike).",
         "",
-        "| Config | Managers | vs real (all) | ±95% | vs real: leagues | rank ~1M-10k | rank ~1k | India top 200 | Half A | Half B | vs no transfers | Hits/manager | Chips played |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| Config | Managers | vs real (all) | ±95% | vs real: leagues | rank ~1M-10k | rank ~1k | India top 200 | Half A | Half B | vs real, GW11+ | vs no transfers | vs base, same managers | Hits/manager | Chips played |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
+    base_path = result_path("base")
+    base_rows = {}
+    if base_path.exists():
+        base_rows = {json.loads(l)["entry"]: json.loads(l) for l in base_path.read_text(encoding="utf-8").splitlines() if l.strip()}
     for name in CONFIGS:
         path = result_path(name)
         if not path.exists():
@@ -270,8 +324,8 @@ def report(start: int, end: int) -> str:
         if not rows:
             continue
 
-        def total(r: dict, key: str) -> float:
-            return sum(r[key].get(str(g), r[key].get(g, 0)) for g in range(start, end + 1))
+        def total(r: dict, key: str, first: int = start) -> float:
+            return sum(r[key].get(str(g), r[key].get(g, 0)) for g in range(first, end + 1))
 
         def diff(r: dict) -> float:
             sim = total(r, "sim") + sum(credit[c] for c in r["sim_unused"])
@@ -290,6 +344,10 @@ def report(start: int, end: int) -> str:
             "india": [r for r in rows if r["band"] == "India top 200"],
         }
         vs_hold = st.mean(total(r, "sim") - total(r, "hold") for r in rows)
+        late = f"{st.mean(total(r, 'sim', 11) - total(r, 'real', 11) for r in rows):+.1f}" if end >= 11 else "—"
+        paired = [diff(r) - diff(base_rows[r["entry"]]) for r in rows if r["entry"] in base_rows]
+        vs_base = (f"{st.mean(paired):+.1f} ± {2 * st.stdev(paired) / math.sqrt(len(paired)):.1f}"
+                   if name != "base" and len(paired) > 1 else "")
         chips: dict[str, int] = {}
         for r in rows:
             for c in r["chips"].values():
@@ -298,7 +356,7 @@ def report(start: int, end: int) -> str:
         lines.append(
             f"| {name} | {len(rows)} | {st.mean(d):+.1f} | {ci:.1f} | {m(groups['leagues'])} | {m(groups['mid'])} | {m(groups['1k'])} | "
             f"{m(groups['india'])} | {m([r for r in rows if r['entry'] % 2 == 0])} | {m([r for r in rows if r['entry'] % 2 == 1])} | "
-            f"{vs_hold:+.1f} | {st.mean(r['hits'] for r in rows):.1f} | {chip_txt} |"
+            f"{late} | {vs_hold:+.1f} | {vs_base} | {st.mean(r['hits'] for r in rows):.1f} | {chip_txt} |"
         )
     return "\n".join(lines)
 
