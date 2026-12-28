@@ -146,6 +146,7 @@ def simulate(manager: dict, name: str, cfg: dict) -> dict:
         )
         pool = build_pool(W["data"].bootstrap, W["projections"][gw, news], state, targets, available=W["exists"][gw])
         pool = adjust_pool(pool, set(state.element_ids), cfg, gw, W["minutes"].get(gw, {}), W["crowd"].get(gw, {}))
+        pool = club_movers_apart(pool, set(state.element_ids))
         discount = base_discount * (max(0.0, (fade - gw) / (fade - 4)) if fade else 1.0)
         if discount:
             owned = set(state.element_ids)
@@ -194,6 +195,21 @@ def adjust_pool(pool, owned: set[int], cfg: dict, gw: int, minutes: dict[int, in
             factor = 1 - d * k / (k + minutes.get(p.element, 0) / 90)
         bonus = crowd_w * crowd.get(p.element, 0.0)
         out.append(replace(p, xpts={g: x * factor + bonus for g, x in p.xpts.items()}))
+    return out
+
+
+def club_movers_apart(pool, owned: set[int]):
+    """Today's clubs can put 4 of a real squad at one club when a player has since moved between
+    PL clubs (he was elsewhere when bought), which made even "keep the squad" infeasible for 4 of
+    the 412 managers. Owned players past 3 at a club keep a club of their own."""
+    seen: dict[int, int] = {}
+    out = []
+    for p in sorted(pool, key=lambda p: p.element):
+        if p.element in owned:
+            seen[p.team] = seen.get(p.team, 0) + 1
+            if seen[p.team] > 3:
+                p = replace(p, team=1000 + p.element)
+        out.append(p)
     return out
 
 
