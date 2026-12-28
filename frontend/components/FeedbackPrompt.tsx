@@ -8,6 +8,14 @@ import { visitCount } from "@/lib/install";
 const ASKED = "feedback-prompt:v1";
 const ANSWERS = ["Yes, every week", "Sometimes", "Probably not"] as const;
 
+function remember() {
+  try {
+    localStorage.setItem(ASKED, "1");
+  } catch {
+    /* ignore */
+  }
+}
+
 /** One question, asked once, from a visitor's second visit on: would they use this every
  * deadline, and what's missing? Feedback was rare (2 in 3 weeks), so we ask at a good moment
  * (plans just loaded) instead of waiting for people to find "Send feedback". Anonymous, as all feedback. */
@@ -23,17 +31,12 @@ export function FeedbackPrompt({ context }: { context: FeedbackContext }) {
     } catch {
       return; // storage blocked: we couldn't remember the answer, so don't ask
     }
+    // Asked once: it's remembered as soon as it's shown, not only when answered. It used to
+    // reappear on every visit until answered (48 showings to 6 people, no answers, Dec 2026).
+    remember();
     setShow(true);
     track("feedback_prompt_shown");
   }, []);
-
-  const remember = () => {
-    try {
-      localStorage.setItem(ASKED, "1");
-    } catch {
-      /* ignore */
-    }
-  };
 
   if (!show) return null;
   if (done) {
