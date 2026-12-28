@@ -38,7 +38,7 @@ export function Tips() {
           colours the shirts worth replacing and lists the best swaps.
         </li>
         <li>
-          <b className="text-text">See transfer plans</b> gives the best moves against your league. Protect lead plays it safe;
+          <b className="text-text">See transfer plans</b> gives the best moves against your league. Most points goes for points;
           Risky backs players your rivals don&apos;t have.
         </li>
       </ul>

@@ -30,7 +30,7 @@ test("league link → pick yourself → team → plans → plan detail", async (
   await expect(page.getByText(/^Owned \d+\/\d+$/).first()).toBeVisible();
   await shot(page, "04-team-gw2-rivals-own");
 
-  // Everyone starts on Protect lead (docs/optimizer.md -> Default strategy).
+  // Everyone starts on Most points (docs/optimizer.md -> Default strategy).
   await page.getByRole("link", { name: "See transfer plans" }).click();
   await expect(page.getByTestId("plan-card").first()).toBeVisible(); // 1-3 plans (a timed-out plan is dropped)
   await expect(page).toHaveURL(/strategy=protect/);

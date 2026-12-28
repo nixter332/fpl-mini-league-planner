@@ -15,7 +15,7 @@ from app.optimizer.chips import CHIP_LABELS, FREE_HIT
 
 POSITIONS = {"GKP": "goalkeeper", "DEF": "defender", "MID": "midfielder", "FWD": "forward"}
 STRATEGY_MEANING = {
-    "protect": "Protect lead: the most expected points, whatever rivals own. The app's default.",
+    "protect": "Most points: the most expected points, whatever rivals own. The app's default.",
     "balanced": "Balanced: the most expected points, with a nudge toward players rivals don't have.",
     "risky": "Risky: backs differentials (players rivals don't own) for a bigger swing, at a cost in expected points.",
 }

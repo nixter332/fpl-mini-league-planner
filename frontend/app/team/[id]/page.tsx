@@ -197,8 +197,7 @@ function TeamScreen() {
   };
   const whatIfHref = (extra = "") => `/team/${entry}/what-if?league=${activeLeague}&strategy=${DEFAULT_STRATEGY}${extra}`;
 
-  // Leaders start on Protect lead: differentials only add swing, and swing helps the chasers.
-  const defaultStrategy = DEFAULT_STRATEGY;
+  const defaultStrategy = DEFAULT_STRATEGY; // Most points for everyone (lib/format.ts)
   const plansHref = `/plans?team=${entry}&league=${activeLeague}&strategy=${defaultStrategy}&horizon=4&hits=0`;
   const chipsHref = `/team/${entry}/chips?league=${activeLeague}`;
   const firstCaptain = data.players[data.lineups[0].captain];

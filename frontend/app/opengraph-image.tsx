@@ -84,7 +84,7 @@ export default async function OpengraphImage() {
             Free FPL transfer plans built against your rivals&apos; squads, with the numbers behind every move.
           </div>
           <div style={{ display: "flex", gap: 12 }}>
-            {["Protect lead", "Balanced", "Risky"].map((s, i) => (
+            {["Most points", "Balanced", "Risky"].map((s, i) => (
               <div
                 key={s}
                 style={{

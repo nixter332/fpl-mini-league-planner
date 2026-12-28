@@ -36,7 +36,7 @@ export function gwOf(player: Player, gw: number) {
   return player.gws.find((g) => g.gw === gw) ?? { gw, fixture: "—", xpts: 0 };
 }
 
-// Protect for everyone (28 Dec 2026): replaying GW4-16 for 416 real managers, it scored the most
+// "protect" (shown as Most points) for everyone (28 Dec 2026): replaying GW4-16 for 416 real managers, it scored the most
 // and beat the most league rivals; Balanced and Risky gave up points without winning more often
 // (docs/backtest-plans.md -> Strategies).
 export const DEFAULT_STRATEGY: Strategy = "protect";
@@ -44,13 +44,13 @@ export const DEFAULT_STRATEGY: Strategy = "protect";
 export const STRATEGIES: { key: Strategy; label: string; desc: string }[] = [
   {
     key: "protect",
-    label: "Protect lead",
+    label: "Most points",
     desc: "The most expected points, whatever your rivals own. Recommended: when we replayed this season, it scored the most and beat the most rivals.",
   },
   {
     key: "balanced",
     label: "Balanced",
-    desc: "Most expected points, with a nudge toward players and captains your rivals don't have. In our tests it scored a little less than Protect lead.",
+    desc: "Most expected points, with a nudge toward players and captains your rivals don't have. In our tests it scored a little less than Most points.",
   },
   {
     key: "risky",
