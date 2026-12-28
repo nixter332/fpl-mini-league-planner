@@ -67,6 +67,8 @@ CONFIGS: dict[str, dict[str, Any]] = {
     # Add c x (share of the sample's top managers who owned him at the last deadline) per week.
     "crowd +1": {"crowd": 1.0},
     "crowd +2": {"crowd": 2.0},
+    "crowd +3": {"crowd": 3.0},
+    "crowd +2, transfer margin 1": {"crowd": 2.0, "transfer_margin": 1.0},
     "horizon 3": {"horizon": 3},
     "horizon 6": {"horizon": 6},
     "decay 0.75": {"decay": 0.75},  # later weeks count less (the app uses 0.9)
