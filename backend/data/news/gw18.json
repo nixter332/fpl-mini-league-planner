@@ -1,5 +1,5 @@
 {
-"captured_at": "2026-12-27T20:39:07.739347+00:00",
+"captured_at": "2026-12-28T06:23:03.959133+00:00",
 "deadline": "2026-12-29T18:00:00+00:00",
 "gw": 18,
 "players": {
@@ -4593,6 +4593,20 @@
 "chance_of_playing_this_round": 100,
 "news": "",
 "news_added": "2026-12-19T17:00:06.677630+00:00",
+"status": "a"
+},
+"690": {
+"chance_of_playing_next_round": null,
+"chance_of_playing_this_round": null,
+"news": "",
+"news_added": null,
+"status": "a"
+},
+"691": {
+"chance_of_playing_next_round": null,
+"chance_of_playing_this_round": null,
+"news": "",
+"news_added": null,
 "status": "a"
 },
 "7": {
