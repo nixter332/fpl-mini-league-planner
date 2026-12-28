@@ -80,7 +80,7 @@ def plan_one(pool, state, settings, ownership):
     """The app's Plan 1: the best plan under the strategy, never worse than no transfers."""
     players = {p.element: p for p in pool}
     baseline = solve(pool, state, replace(settings, strategy="protect").without_chips(), ownership, no_transfers=True)
-    floor, _ = score(baseline, players, ownership, settings)
+    floor, _ = score(baseline, players, ownership, settings, planning=settings.floor_with_crowd)
     best = solve(pool, state, settings, ownership, warm_start=baseline, min_xpts=floor)
     return best or baseline
 

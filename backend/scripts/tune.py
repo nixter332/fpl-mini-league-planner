@@ -33,12 +33,12 @@ from app.fpl.models import EntryHistory, EntryPicks, LeagueStandings, Transfer
 from app.model.project import project
 from app.model.saved_news import load_saved_news, with_saved_news
 from app.optimizer.chips import BENCH_BOOST, FREE_HIT, TRIPLE_CAPTAIN, WILDCARD, chips_left, window_for
-from app.optimizer.inputs import build_pool
+from app.optimizer.inputs import build_pool, with_crowd
 from app.optimizer.lineup import best_lineup
 from app.optimizer.ownership import NO_RIVALS, league_ownership
 from app.optimizer.plans import score
 from app.optimizer.simulate import advance, score_week
-from app.optimizer.solver import Settings
+from app.optimizer.solver import Settings, solve
 from scripts.backtest import load_live
 from scripts.backtest_plans import plan_one, start_state
 from scripts.collect_managers import LEAGUES
@@ -70,6 +70,9 @@ CONFIGS: dict[str, dict[str, Any]] = {
     "crowd +3": {"crowd": 3.0},
     "crowd +4": {"crowd": 4.0},
     "crowd +6": {"crowd": 6.0},
+    # Both through the app's code (PoolPlayer.crowd), recording the gain the app would show.
+    "crowd +4 (app)": {"crowd": 4.0, "floor_with_crowd": True},  # the floor counts the bonus
+    "crowd +4, plain floor": {"crowd": 4.0},  # shipped: no plan shows fewer xPts than no transfers
     "crowd +2, transfer margin 1": {"crowd": 2.0, "transfer_margin": 1.0},
     "horizon 3": {"horizon": 3},
     "horizon 6": {"horizon": 6},
@@ -139,7 +142,7 @@ def simulate(manager: dict, name: str, cfg: dict) -> dict:
     settings_kw = {k: v for k, v in cfg.items() if k not in PLAN_KEYS}
     base_discount, fade = cfg.get("buy_discount", 0.0), cfg.get("buy_discount_fade")
     horizon, news = cfg.get("horizon", HORIZON), cfg.get("news", False)
-    state, pts, played, hits = first, {}, {}, 0
+    state, pts, played, hits, shown = first, {}, {}, 0, {}
     for gw in gws:
         targets = tuple(g for g in range(gw, gw + horizon) if g <= len(W["data"].bootstrap.events))
         ownership = (
@@ -154,7 +157,12 @@ def simulate(manager: dict, name: str, cfg: dict) -> dict:
             owned = set(state.element_ids)
             pool = [p if p.element in owned else replace(p, xpts={g: x * (1 - discount) for g, x in p.xpts.items()}) for p in pool]
         settings = Settings(targets, time_limit=2.0, **settings_kw)
-        sol = _choose(pool, state, settings, ownership, cfg, real_chips.get(gw), gw).first
+        full = _choose(pool, state, settings, ownership, cfg, real_chips.get(gw), gw)
+        sol = full.first
+        if cfg.get("crowd"):  # the gain the app would show: xPts alone, vs no transfers
+            players = {p.element: p for p in pool}
+            keep = solve(pool, state, replace(settings, strategy="protect").without_chips(), ownership, no_transfers=True)
+            shown[gw] = round(score(full, players, ownership, settings)[0] - score(keep, players, ownership, settings)[0], 2)
         stats = W["live"][gw]
         week = score_week(sol.starting, sol.bench, sol.captain, sol.vice, W["position"],
                           {e: s.minutes for e, s in stats.items()}, {e: s.total_points for e, s in stats.items()}, chip=sol.chip)
@@ -174,7 +182,7 @@ def simulate(manager: dict, name: str, cfg: dict) -> dict:
     real = {r.event: r.points - r.event_transfers_cost for r in history.current if start <= r.event <= end}
     return {
         "entry": manager["entry"], "band": manager["band"], "group": manager["group"],
-        "sim": pts, "real": real, "hold": hold, "hits": hits, "chips": played,
+        "sim": pts, "real": real, "hold": hold, "hits": hits, "chips": played, "shown_gain": shown,
         "sim_unused": sorted(c.name for c in state.chips if c.stop <= FIRST_HALF_END),
         "real_unused": sorted(c.name for c in real_left if c.stop <= FIRST_HALF_END),
     }
@@ -184,20 +192,14 @@ def adjust_pool(pool, owned: set[int], cfg: dict, gw: int, minutes: dict[int, in
     """The config's changes to the projections the planner sees (scoring still uses real points).
 
     shrink (d, k): players you don't own are scaled by 1 - d * k / (k + full games so far), so a
-    new or rarely used player is shrunk most. crowd c: every player gains c x the share of the
-    sample's top managers who owned him at the last deadline, in every week."""
+    new or rarely used player is shrunk most. crowd c: the app's crowd bonus (inputs.with_crowd)
+    at weight c, from the share of the sample's top managers who owned him at the last deadline."""
     shrink, crowd_w = cfg.get("shrink"), cfg.get("crowd", 0.0)
-    if not shrink and not crowd_w:
-        return pool
-    out = []
-    for p in pool:
-        factor = 1.0
-        if shrink and p.element not in owned:
-            d, k = shrink
-            factor = 1 - d * k / (k + minutes.get(p.element, 0) / 90)
-        bonus = crowd_w * crowd.get(p.element, 0.0)
-        out.append(replace(p, xpts={g: x * factor + bonus for g, x in p.xpts.items()}))
-    return out
+    if shrink:
+        d, k = shrink
+        factor = lambda p: 1.0 if p.element in owned else 1 - d * k / (k + minutes.get(p.element, 0) / 90)
+        pool = [replace(p, xpts={g: x * factor(p) for g, x in p.xpts.items()}) for p in pool]
+    return with_crowd(pool, crowd, crowd_w) if crowd_w else pool
 
 
 def club_movers_apart(pool, owned: set[int]):

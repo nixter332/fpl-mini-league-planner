@@ -214,6 +214,15 @@ Keeping the GW1 squad all season scores 1,359; the planner makes about 36 transf
 
 **Recommended:** add crowd +4 to planning, using the top-1k ownership the app already saves each gameweek (`backend/data/template/`). Recheck at the GW19 rerun.
 
+**Built (28 Dec 2026, `PoolPlayer.crowd`, `inputs.with_crowd`).** Rerun through the app's code on the same 416 managers:
+
+| Setting | vs base, GW4–16 | vs base, last season | Plan-weeks where Plan 1 shows fewer xPts than no transfers |
+| --- | --- | --- | --- |
+| Crowd +4, the floor counts the bonus | +60.1 ± 3.4 | +99.4 ± 23.2 | 8.3% (1.6% below −4; worst −13.1) |
+| **Crowd +4, floor on xPts alone (shipped)** | **+58.1 ± 3.5** | **+99.9 ± 24.2** | **0** |
+
+The do-no-harm floor stays on xPts alone, as agreed: it costs about 2 points over 13 weeks (within noise) and no plan ever shows a loss.
+
 ## Next
 
 After GW19 (about 4 Jan 2027): `collect_managers --extend --to 19`, rerun `tune --from 4 --to 19` with base and crowd +3/+4/+6, and the chip backtest on GW11–19 with saved news. Ship the ownership setting before the GW21 deadline (16 Jan).
