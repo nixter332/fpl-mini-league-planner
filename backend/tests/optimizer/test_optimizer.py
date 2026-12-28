@@ -9,7 +9,7 @@ import pytest
 from app.fpl.models import EntryPicks
 from app.model.history import SeasonData
 from app.model.project import project
-from app.optimizer.inputs import build_pool
+from app.optimizer.inputs import build_pool, with_crowd
 from app.optimizer.ownership import LeagueOwnership, league_ownership
 from app.optimizer.plans import PlanSet, make_plans, validate
 from app.optimizer.solver import (
@@ -255,3 +255,42 @@ def test_transfer_margin_makes_fewer_moves(pool, manager_state) -> None:
     strict = solve(pool, manager_state, Settings(GWS, strategy="protect", transfer_margin=100.0, time_limit=20))
     assert moves(strict) == 0
     assert moves(loose) >= moves(strict)
+
+
+def test_crowd_bonus_steers_the_plan_but_not_reported_points(pool, manager_state) -> None:
+    """The crowd bonus is the same decision as adding it to every week's xPts, and plans still
+    report the projection alone."""
+    settings = Settings(GWS, strategy="protect", time_limit=20)
+    # A big bonus on a few cheap players nobody would buy on xPts alone.
+    owned = manager_state.element_ids
+    cheap = sorted((p for p in pool if p.element not in owned), key=lambda p: sum(p.xpts.values()))[:3]
+    shares = {p.element: 1.0 for p in cheap}
+    crowded = with_crowd(pool, shares, weight=10.0)
+    added = [replace(p, xpts={g: x + 10.0 * shares.get(p.element, 0.0) for g, x in p.xpts.items()}) for p in pool]
+
+    a = solve(crowded, manager_state, settings)
+    b = solve(added, manager_state, settings)
+    squads = lambda sol: [set(g.squad) for g in sol.gameweeks]
+    assert squads(a) == squads(b)
+    assert abs(a.objective - b.objective) < 1e-4
+    assert {p.element for p in cheap} & set(a.gameweeks[-1].squad)
+
+    plan = make_plans(crowded, manager_state, settings, n_plans=1, budget=20).plans[0]
+    by_id = {p.element: p for p in pool}
+    raw = sum(by_id[p].xpts[g.gw] for g in plan.solution.gameweeks for p in (*g.starting, g.captain))
+    assert plan.xpts == pytest.approx(raw - 4 * plan.hits)
+
+
+def test_no_crowd_shares_changes_nothing(pool) -> None:
+    assert with_crowd(pool, {}) == [replace(p, crowd=0.0) for p in pool]
+
+
+def test_a_plain_floor_never_shows_a_loss(pool, manager_state) -> None:
+    """With floor_with_crowd off, even a big crowd bonus can't produce a plan that shows fewer
+    xPts than making no transfers."""
+    owned = manager_state.element_ids
+    cheap = sorted((p for p in pool if p.element not in owned), key=lambda p: sum(p.xpts.values()))[:5]
+    crowded = with_crowd(pool, {p.element: 1.0 for p in cheap}, weight=10.0)
+    settings = Settings(GWS, strategy="protect", floor_with_crowd=False)
+    for plan in make_plans(crowded, manager_state, settings, budget=30).plans:
+        assert plan.xpts_gain >= -1e-6

@@ -1,6 +1,7 @@
 """Assemble optimizer inputs: the manager's state, rivals' picks and the pruned player pool."""
 
 from collections.abc import Collection, Sequence
+from dataclasses import replace
 from datetime import datetime
 
 import pandas as pd
@@ -65,6 +66,19 @@ def build_pool(
         xpts = {gw: float(projection.loc[(e.id, gw), "xpts"]) if (e.id, gw) in projection.index else 0.0 for gw in gws}
         pool.append(PoolPlayer(e.id, e.element_type, e.team, e.now_cost, sell.get(e.id, e.now_cost), xpts))
     return pool
+
+
+
+# Planning bonus per GW for a player every top-1k manager owns (scaled by the share who do). Both
+# backtests peak here (docs/backtest-plans.md, 28 Dec 2026): +60 points over GW4-16 on 416 real
+# squads, +99 over last season; +6 and +8 do worse.
+CROWD_WEIGHT = 4.0
+
+
+def with_crowd(pool: Sequence[PoolPlayer], shares: dict[int, float], weight: float = CROWD_WEIGHT) -> list[PoolPlayer]:
+    """The pool with each player's crowd bonus: weight x the share of top managers who own him
+    (`shares`, element -> 0..1; players not in it get none)."""
+    return [replace(p, crowd=weight * shares.get(p.element, 0.0)) for p in pool]
 
 
 def load_state(client: FPLClient, entry_id: int, bootstrap: Bootstrap, now: datetime) -> SquadState:

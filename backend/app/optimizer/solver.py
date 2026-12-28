@@ -12,6 +12,11 @@ ownership split agreed with Nikhil):
               + chip points for chips played in forced weeks (Triple Captain: the captain
                 again; Bench Boost: the bench)
 
+where xPts here is the projection plus the player's crowd bonus (PoolPlayer.crowd: CROWD_WEIGHT x
+the share of the top 1k managers who own him, every week). The bonus steers decisions only:
+reported xPts are the projection alone. Backtested in docs/backtest-plans.md (run 4 and last
+season): ownership carries what the model misses (form, minutes, set pieces).
+
 Chips (docs/optimizer.md -> Chips): Wildcard and Free Hit are only played in the gameweeks the
 user chooses (`forced_chips`), inside the model: their value lasts beyond the horizon, so a 4-week
 model would be guessing when to play them. A Free Hit week has its own squad, which reverts.
@@ -73,6 +78,11 @@ class PoolPlayer:
     buy_price: int  # current price
     sell_price: int  # what selling him raises now (owned players: the derived sell price)
     xpts: dict[int, float]  # by GW
+    crowd: float = 0.0  # planning bonus per GW (plans.with_crowd); never reported as xPts
+
+    def value(self, gw: int) -> float:
+        """What the planner optimises for this player in `gw`: projection + crowd bonus."""
+        return self.xpts.get(gw, 0.0) + self.crowd
 
 
 @dataclass(frozen=True)
@@ -100,6 +110,10 @@ class Settings:
     chip_keep: tuple[tuple[str, float], ...] = CHIP_KEEP
     chip_keep_gws: float = CHIP_KEEP_GWS
     keep: frozenset[int] = frozenset()  # owned players the user wants kept: never sold in this plan
+    # Whether the do-no-harm floor counts the crowd bonus. Off: no plan ever shows fewer xPts than
+    # making no transfers. Counting it showed a loss in 8% of backtest weeks for +2 points over
+    # GW4-16 (60.1 vs 58.1, within noise) and none over last season (docs/backtest-plans.md).
+    floor_with_crowd: bool = False
 
     @property
     def weight(self) -> float:
@@ -173,8 +187,9 @@ def solve(
     """Best plan under the settings, or None if the cuts leave nothing feasible.
 
     `warm_start` is any valid plan for the same pool and state (e.g. "keep the squad").
-    `min_xpts` is the do-no-harm floor: the plan's undiscounted XI + captain xPts minus hit
-    costs must be at least this (make_plans passes the no-transfers baseline).
+    `min_xpts` is the do-no-harm floor: the plan's undiscounted XI + captain xPts (plus crowd
+    bonus if settings.floor_with_crowd) minus hit costs must be at least this (make_plans passes
+    the no-transfers baseline).
     """
     players = {p.element: p for p in pool}
     missing = state.element_ids - set(players)
@@ -252,7 +267,7 @@ def solve(
     for k, g in enumerate(G):
         d = settings.decay**k
         for p in P:
-            x = players[p].xpts.get(g, 0.0)
+            x = players[p].value(g)
             start_w = 1 - w * min(ownership.start_share(p), 1.0)
             cap_w = 1 - w * min(ownership.captain_share(p), 1.0)
             bench_w = 0.0 if players[p].position == GKP else settings.bench_weight
@@ -348,8 +363,9 @@ def solve(
     prob += pulp.lpSum(hits.values()) <= settings.max_hits
 
     if min_xpts is not None:
-        plan_xpts = pulp.lpSum(players[p].xpts.get(g, 0.0) * (start[p, g] + cap[p, g]) for p in P for g in G)
-        plan_xpts += pulp.lpSum(players[p].xpts.get(g, 0.0) * v for (p, g), v in {**tcap, **bbp}.items())
+        val = (lambda p, g: players[p].value(g)) if settings.floor_with_crowd else (lambda p, g: players[p].xpts.get(g, 0.0))
+        plan_xpts = pulp.lpSum(val(p, g) * (start[p, g] + cap[p, g]) for p in P for g in G)
+        plan_xpts += pulp.lpSum(val(p, g) * v for (p, g), v in {**tcap, **bbp}.items())
         prob += plan_xpts - settings.hit_cost * pulp.lpSum(hits.values()) >= min_xpts - 1e-6
 
     g0 = G[0]
@@ -393,9 +409,9 @@ def solve(
     kept = set(owned)  # the squad that carries on (a Free Hit week doesn't change it)
     for g in G:
         squad_g = tuple(p for p in P if on(squad[p, g]))
-        starting = tuple(sorted((p for p in squad_g if on(start[p, g])), key=lambda p: (players[p].position, -players[p].xpts.get(g, 0))))
+        starting = tuple(sorted((p for p in squad_g if on(start[p, g])), key=lambda p: (players[p].position, -players[p].value(g))))
         bench_pool = [p for p in squad_g if p not in starting]
-        bench = tuple(sorted(bench_pool, key=lambda p: (players[p].position != GKP, -players[p].xpts.get(g, 0))))
+        bench = tuple(sorted(bench_pool, key=lambda p: (players[p].position != GKP, -players[p].value(g))))
         chip = played(g)
         if chip == FREE_HIT:
             ins, outs = tuple(sorted(set(squad_g) - kept)), tuple(sorted(kept - set(squad_g)))
@@ -414,7 +430,7 @@ def solve(
                 starting=starting,
                 bench=bench,
                 captain=next(p for p in starting if on(cap[p, g])),
-                vice=max((p for p in starting if not on(cap[p, g])), key=lambda p: players[p].xpts.get(g, 0.0)),
+                vice=max((p for p in starting if not on(cap[p, g])), key=lambda p: players[p].value(g)),
                 chip=chip,
             )
         )
@@ -432,7 +448,8 @@ def assign_chips(
     """Play Bench Boost / Triple Captain in the plan's best weeks, if those beat keeping them.
 
     A week's value is what the chip adds there (the bench, or the captain again), weighted like
-    the objective (strategy weight, decay). Greedy, best first: one chip per week, each chip once."""
+    the objective (strategy weight, decay), on xPts alone: a chip's points are real points, and
+    chip_keep was tuned without the crowd bonus. Greedy, best first: one chip per week, each chip once."""
     w = settings.weight
     used_windows = {
         i for i, win in enumerate(settings.chips) for g in gameweeks if g.chip == win.name and win.covers(g.gw)

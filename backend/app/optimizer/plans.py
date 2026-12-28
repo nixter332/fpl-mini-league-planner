@@ -6,7 +6,9 @@ How plans are found: solve; forbid that plan's first-GW transfer set; solve agai
 
 Do no harm (agreed with Nikhil): every plan must be expected to score at least as many xPts
 over the horizon as making no transfers with the best points-only lineups. This matters for
-Balanced and Risky, which trade some points for differentials.
+Balanced and Risky, which trade some points for differentials, and for the crowd bonus
+(inputs.with_crowd), which steers toward widely owned players: the floor is on xPts alone
+(Settings.floor_with_crowd), so no plan shows a loss.
 """
 
 from collections import Counter
@@ -77,7 +79,7 @@ def make_plans(
     # every other solve (it satisfies the floor with equality).
     baseline = solve(pool, state, points_only, ownership, no_transfers=True)
     assert baseline is not None, "keeping the current squad is always feasible"
-    floor, _ = score(baseline, players, ownership, settings)
+    floor, _ = score(baseline, players, ownership, settings, planning=settings.floor_with_crowd)
     deadline = started + budget
 
     def limited(seconds: float) -> Settings:
@@ -112,7 +114,7 @@ def make_plans(
         # Ignore Bench Boost / Triple Captain: they're added after solving, so a timed-out
         # "keep the squad" result would otherwise look better than the no-transfer floor.
         plain = replace(sol, gameweeks=tuple(replace(g, chip=None) if g.chip in AUTO_CHIPS else g for g in sol.gameweeks))
-        return not sol.proven_optimal and score(plain, players, ownership, points_only)[0] <= floor + 1e-6
+        return not sol.proven_optimal and score(plain, players, ownership, points_only, planning=settings.floor_with_crowd)[0] <= floor + 1e-6
 
     solutions = [s for i, s in enumerate(solutions) if i == 0 or not stalled(s)]
     if roll is not None and stalled(roll):
@@ -135,17 +137,21 @@ def make_plans(
     return PlanSet(tuple(plans), baseline, settings, time.perf_counter() - started)
 
 
-def score(sol: Solution, players: dict[int, PoolPlayer], ownership: LeagueOwnership, settings: Settings) -> tuple[float, float]:
+def score(
+    sol: Solution, players: dict[int, PoolPlayer], ownership: LeagueOwnership, settings: Settings, *, planning: bool = False,
+) -> tuple[float, float]:
     """(xPts, differential xPts) over the horizon: starters + captain bonus (and chip points),
-    minus hits."""
+    minus hits. `planning` counts each player's crowd bonus too (the do-no-harm floor does when
+    Settings.floor_with_crowd is on); what plans report is without it."""
+    val = (lambda p, g: players[p].value(g)) if planning else (lambda p, g: players[p].xpts.get(g, 0.0))
     xpts = diff = 0.0
     for gw in sol.gameweeks:
         scoring = list(gw.starting) + (list(gw.bench) if gw.chip == BENCH_BOOST else [])
         for p in scoring:
-            x = players[p].xpts.get(gw.gw, 0.0)
+            x = val(p, gw.gw)
             xpts += x
             diff += x * (1 - min(ownership.start_share(p), 1.0))
-        cx = players[gw.captain].xpts.get(gw.gw, 0.0) * (2 if gw.chip == TRIPLE_CAPTAIN else 1)
+        cx = val(gw.captain, gw.gw) * (2 if gw.chip == TRIPLE_CAPTAIN else 1)
         xpts += cx
         diff += cx * (1 - min(ownership.captain_share(gw.captain), 1.0))
     hit_cost = settings.hit_cost * sol.total_hits

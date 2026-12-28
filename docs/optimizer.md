@@ -24,13 +24,17 @@ Code: `backend/app/optimizer/`. Command-line tool: `python -m scripts.plan` (see
 ## Objective
 
 ```
-maximise  Σ_g 0.9^g · Σ_p xPts[p,g] · ( (1 − w·start_share_p) · start[p,g]
-                                      + (1 − w·captain_share_p) · captain[p,g]
-                                      + 0.1 · bench[p,g] )          (bench weight 0 for goalkeepers)
+maximise  Σ_g 0.9^g · Σ_p V[p,g] · ( (1 − w·start_share_p) · start[p,g]
+                                     + (1 − w·captain_share_p) · captain[p,g]
+                                     + 0.1 · bench[p,g] )          (bench weight 0 for goalkeepers)
           − 4 · hits
           + 3 · free transfers still held after the last gameweek
 subject to  plan xPts (XI + captain − 4·hits, undiscounted) ≥ no-transfer baseline xPts   (do no harm)
+
+where V[p,g] = xPts[p,g] + 4 · top1k_share_p   (the crowd bonus; decision only)
 ```
+
+**The crowd bonus** (added 28 Dec 2026). Each player gets 4 × the share of the top 1,000 managers who owned him at the last deadline (`backend/data/template/`), every week, when planning. It also orders the bench and picks the vice-captain. Reported xPts, the plan's gain, the do-no-harm floor and Bench Boost/Triple Captain timing use the projection alone, so no plan shows fewer xPts than making no transfers. (Counting the bonus in the floor too showed a loss in 8% of backtest weeks and gained only 2 points over GW4–16, within noise.) Backtests (`docs/backtest-plans.md`, run 4 and last season) found ownership carries what the model misses (news, form, minutes): +60 points over GW4–16 on 416 real squads and +99 over 2025-26, peaking at 4. Until a summary is saved for the season (GW1), there's no bonus. The AI explanation gets each player's top-1k share so it can say why.
 
 | Strategy | w | What it does on Nikhil's squad (GW11–14, 2 rivals) |
 | --- | --- | --- |
