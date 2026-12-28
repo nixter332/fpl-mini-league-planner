@@ -53,6 +53,13 @@ CONTEXT_TTL = 10 * 60  # older than this: answer from it, refresh in the backgro
 CONTEXT_MAX_AGE = 60 * 60  # older than this (or past a deadline): rebuild before answering
 PREFETCH_FRESH = 10 * 60  # a finished rival prefetch counts for this long; after that, fetch again
 PLAN_CACHE_SIZE = 32
+# A solved plan set is reused for this long, across the 10-minute season refreshes, as long as it
+# targets the same gameweek. Keying it on each refresh meant nearly every visit re-solved (6-8 s
+# each on Render) and the Plans page's 3 solves at once timed out for visitors (Dec 2026).
+PLAN_FRESH = 30 * 60
+# Solves run one at a time: on half a CPU, solves in parallel only slow each other down past
+# their time limits (worse plans) and past the browser's 90 s wait.
+SOLVE_GATE = threading.BoundedSemaphore(1)
 N_RIVALS = 20
 MIN_DEFAULT_LEAGUE = 5  # managers; smaller leagues are only the default when there's no bigger one
 TEMPLATE_TOP = 8  # most-owned players shown from the top-1k template
@@ -179,7 +186,7 @@ class PlannerService:
         self._build_lock = threading.Lock()  # one season build at a time
         self._refreshing = False
         self._context: SeasonContext | None = None
-        self._plans: OrderedDict[tuple, s.PlansResponse] = OrderedDict()
+        self._plans: OrderedDict[tuple, tuple[s.PlansResponse, float]] = OrderedDict()  # -> (plans, solved at)
         # Rivals' picks are fetched in the background, one league at a time, through the same
         # throttled client, so the team screen can show while they load.
         self._prefetcher = ThreadPoolExecutor(max_workers=1, thread_name_prefix="rivals")
@@ -384,22 +391,36 @@ class PlannerService:
         horizon = max(1, min(horizon, len(ctx.gws)))
         keep, ban = tuple(sorted(set(keep))), tuple(sorted(set(ban)))
         chosen = (wildcard, freehit, bboost, tcap)
-        key = (entry_id, league_id, strategy, horizon, max_hits, chosen, chips, keep, ban, ctx.built_at)
+        key = (entry_id, league_id, strategy, horizon, max_hits, chosen, chips, keep, ban, ctx.gws[0])
         with self._lock:
-            if key in self._plans:
-                self._plans.move_to_end(key)
-                return self._plans[key]
+            hit = self._cached_plans(key)
+            if hit is not None:
+                return hit
             key_lock = self._plan_locks.setdefault(key, threading.Lock())
         # Identical requests arriving together (plans page, chip advice, reasons) wait for one solve.
         with key_lock:
             with self._lock:
-                if key in self._plans:
-                    return self._plans[key]
+                hit = self._cached_plans(key)
+                if hit is not None:
+                    return hit
             try:
-                return self._solve_plans(key, entry_id, league_id, strategy, horizon, max_hits, chosen, chips, ctx, keep, ban)
+                with SOLVE_GATE:
+                    return self._solve_plans(key, entry_id, league_id, strategy, horizon, max_hits, chosen, chips, ctx, keep, ban)
             finally:
                 with self._lock:
                     self._plan_locks.pop(key, None)
+
+    def _cached_plans(self, key: tuple) -> s.PlansResponse | None:
+        """A plan set solved for the same request and gameweek within PLAN_FRESH (call under _lock)."""
+        found = self._plans.get(key)
+        if found is None:
+            return None
+        response, solved_at = found
+        if time.monotonic() - solved_at > PLAN_FRESH:
+            del self._plans[key]
+            return None
+        self._plans.move_to_end(key)
+        return response
 
     def _solve_plans(self, key, entry_id, league_id, strategy, horizon, max_hits, chosen, chips, ctx, keep=(), ban=()) -> s.PlansResponse:
         wildcard, freehit, bboost, tcap = chosen
@@ -463,10 +484,12 @@ class PlannerService:
             facts=self._facts(state, bundle),
             seconds=round(plan_set.seconds, 2),
         )
-        with self._lock:
-            self._plans[key] = response
-            while len(self._plans) > PLAN_CACHE_SIZE:
-                self._plans.popitem(last=False)
+        # Plans made before every rival's squad was in are kept only until those arrive.
+        if bundle is None or bundle.progress.ready:
+            with self._lock:
+                self._plans[key] = (response, time.monotonic())
+                while len(self._plans) > PLAN_CACHE_SIZE:
+                    self._plans.popitem(last=False)
         return response
 
     def _plan(self, plan: OptPlan, ctx, state, bundle, before, rivals_avg, sell, pool_by_id, horizon) -> s.Plan:

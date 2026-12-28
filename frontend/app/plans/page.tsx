@@ -57,8 +57,9 @@ function PlansScreen() {
           wildcard: params.wildcard !== null, freehit: params.freehit !== null, bboost: params.bboost !== null, plans: d.plans.length,
           plan1_chip: d.plans[0]?.gameweeks.find((g) => g.chip)?.chip ?? null,
         });
-        // Warm the other strategies so the dial switches instantly.
-        for (const s of STRATEGIES) if (s.key !== params.strategy) getPlans({ ...params, strategy: s.key }).catch(() => {});
+        // No warming of the other strategies: on the server's half CPU, those two extra solves
+        // queued ahead of other visitors' plans and made them time out (Dec 2026). Switching
+        // strategy now waits for one solve, which the server then keeps for 30 minutes.
       })
       .catch((e) => live && setError(e instanceof ApiError ? e.message : "Couldn't build plans."));
     return () => {
