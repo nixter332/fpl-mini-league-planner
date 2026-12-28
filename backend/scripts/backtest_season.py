@@ -70,6 +70,8 @@ CONFIGS: dict[str, dict[str, Any]] = {
     "crowd +2": {"crowd": 2.0},
     "crowd +3": {"crowd": 3.0},
     "crowd +4": {"crowd": 4.0},
+    "crowd +6": {"crowd": 6.0},
+    "crowd +8": {"crowd": 8.0},
     "crowd +2, transfer margin 1": {"crowd": 2.0, "transfer_margin": 1.0},
     "horizon 3": {"horizon": 3},
     "horizon 6": {"horizon": 6},

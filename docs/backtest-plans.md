@@ -153,9 +153,67 @@ Same 412 managers, now GW4–10 (GW10 picks added with `collect_managers --exten
 - **The overrating of bought players (projected 15.4, scored 11.6) stays a known limit.** A flat discount on buys doesn't fix it. Something more targeted might, such as shrinking only the projections that rest on few minutes. That's for the GW19 rerun.
 - Against the members of Nikhil's leagues, the planner is now ahead (+8.6, a small and noisy group). It's still well behind the top 10k, top 1k and India top 200.
 
+### Run 4 (28 Dec 2026): GW4–16, injury news, and four transfer ideas
+
+Same sample, now GW4–16 (GW11–16 picks added with `collect_managers --extend --to 16`), all 416 managers (a player who has since changed clubs no longer makes a real squad infeasible). New base: the app as it is (Protect, no hits), chips matched to each real manager's weeks, and from GW11 the injury news saved before each deadline. `python -m scripts.tune --from 4 --to 16 --workers 13`, about 3 hours. Run 3 is kept in `data/cache/tune-v3/`.
+
+"Crowd +c" adds c × (share of the sample's rank ~1k and India top 200 managers who owned the player at the previous deadline) to every week of his projection when planning. Scoring still uses real points.
+
+| Setting | vs real, all (±5) | Leagues | ~1M–10k | ~1k | India top 200 | vs base, same managers |
+| --- | --- | --- | --- | --- | --- | --- |
+| Base | −70.9 | +17.4 | −44.2 | −102.2 | −90.7 | |
+| No injury news | −71.2 | +12.4 | −46.1 | −98.3 | −90.5 | −0.3 ± 1.3 |
+| Transfer margin 1 | −69.5 | +16.9 | −41.4 | −94.4 | −91.8 | +1.4 ± 2.4 |
+| Transfer margin 2 | −72.4 | +12.9 | −44.8 | −94.7 | −94.9 | −1.5 ± 2.5 |
+| Few-minutes shrink | −67.6 | +6.1 | −39.4 | −96.1 | −88.0 | +3.3 ± 3.5 |
+| Crowd +1 | −53.0 | +9.0 | −25.8 | −83.5 | −71.2 | +17.9 ± 2.9 |
+| Crowd +2 | −31.7 | +52.5 | −1.3 | −68.0 | −52.6 | +39.2 ± 2.9 |
+| Crowd +3 | −18.3 | +76.7 | +9.7 | −47.1 | −40.4 | +52.6 ± 3.2 |
+| **Crowd +4** | **−10.6** | **+83.1** | **+14.8** | **−36.2** | **−31.4** | **+60.3 ± 3.4** |
+| Crowd +6 | −12.7 | +77.2 | +12.5 | −35.8 | −33.5 | +58.2 ± 3.2 |
+| Crowd +2, transfer margin 1 | −32.3 | +58.6 | −2.6 | −66.0 | −53.9 | +38.6 ± 3.1 |
+| Horizon 3 | −70.9 | +25.2 | −42.9 | −100.3 | −93.0 | −0.1 ± 2.7 |
+| Horizon 6 | −83.7 | +15.1 | −54.0 | −117.5 | −106.0 | −12.8 ± 3.1 |
+| Decay 0.75 | −67.8 | +21.5 | −40.0 | −94.4 | −89.6 | +3.1 ± 2.4 |
+| Decay 1.0 | −72.6 | +18.0 | −44.7 | −101.8 | −94.1 | −1.7 ± 2.4 |
+
+Totals over the 13 weeks, net of hits; "vs base" pairs each manager with himself.
+
+### Last season (28 Dec 2026): 2025-26 from GW1 to GW38
+
+`python -m scripts.history_season --download` fetches 2025-26 from vaastav/Fantasy-Premier-League (MIT) into `data/cache/history/2025-26/`; `--check` rescored 29,757 player-matches with today's rules, 100% matching. `python -m scripts.backtest_season --seeds 30` then plays the whole season: the planner picks its GW1 squad (a Wildcard from an empty squad), then plans every week with real prices, real points and auto-subs. 30 starts per setting (seed 0 as projected, seeds 1–29 with noise on GW1 projections), about 10 minutes per setting. The app's chip setting is kept (no Bench Boost or Triple Captain unless you choose one), so unused chips are credited at the end. Crowd here is overall FPL ownership at the previous deadline. Results in `data/cache/backtest-season/`.
+
+354 of the 416 sample managers played 2025-26, including all 17 members of Nikhil's leagues (their median 2,073; the whole sample's 2,190, about rank 1.0M).
+
+| Setting | Total with chip credit | ≈ 2025/26 rank | Beats Nikhil's leagues | Beats the sample | vs base, same start |
+| --- | --- | --- | --- | --- | --- |
+| Base | 2,089 | 2.43M | 53% | 24% | |
+| Planner plays BB/TC | 2,064 | 2.88M | 47% | 21% | −25.4 ± 11.3 |
+| Transfer margin 1 | 2,108 | 2.10M | 53% | 27% | +19.4 ± 19.5 |
+| Few-minutes shrink | 2,104 | 2.19M | 53% | 27% | +15.1 ± 23.7 |
+| Crowd +2 | 2,143 | 1.63M | 53% | 37% | +54.2 ± 20.0 |
+| Crowd +3 | 2,178 | 1.16M | 59% | 47% | +89.4 ± 22.8 |
+| **Crowd +4** | **2,188** | **1.02M** | **59%** | **50%** | **+99.4 ± 23.2** |
+| Crowd +6 | 2,155 | 1.41M | 59% | 39% | +65.7 ± 25.1 |
+| Crowd +8 | 2,132 | 1.79M | 53% | 34% | +43.1 ± 23.7 |
+| Horizon 3 / 6 | 2,098 / 2,084 | | | | +8.7 ± 38 / −4.4 ± 23 |
+| Decay 0.75 / 1.0 | 2,099 / 2,076 | | | | +10.1 ± 23 / −12.6 ± 13 |
+| 1 hit, margin 2 | 2,108 | 2.10M | 53% | 27% | +19.1 ± 21.5 |
+| Upper bound: knows who won't play | 2,143 | 1.63M | 53% | 37% | +54.1 ± 33.7 |
+
+Keeping the GW1 squad all season scores 1,359; the planner makes about 36 transfers.
+
+**Projection accuracy, 2025-26 GW4–38** (`data/cache/history/2025-26/accuracy.csv`), players who played: the model's mean absolute error is 2.02, FPL's own `ep_next` 2.29, points per game so far 2.10. The model beats `ep_next` in all 35 gameweeks. It under-projects players who play (2.37 vs 3.03) but is about right over everyone with a fixture (1.11 vs 1.16): it spreads points onto players who then don't play.
+
+### What we learned (run 4 and last season)
+- **Ownership is the one big win, in both seasons.** Crowd +4 gains 60 points over GW4–16 this season (±3, 416 managers) and 99 over last season (±23). Both peak at +4 and fall off at +6. With it the planner is about level with the sample's ~1M–10k managers this season, and with a median sample manager (rank ~1.0M) last season.
+- Crowd +4 beats even a planner that knows who won't play (+54 last season), so ownership carries more than injury news: form, minutes, set pieces, things the model misses.
+- Saved injury news barely moves results (−0.3 without it), partly because it starts at GW11.
+- Transfer margins, the few-minutes shrink and decay 0.75 are small and within noise in at least one season. A longer horizon (6) loses in both seasons.
+- Letting the planner play Bench Boost and Triple Captain costs 25 last season: the app's setting (you choose them) stays.
+
+**Recommended:** add crowd +4 to planning, using the top-1k ownership the app already saves each gameweek (`backend/data/template/`). Recheck at the GW19 rerun.
+
 ## Next
 
-From GW11, FPL's injury news is saved before every deadline (`backend/data/news/`, by a scheduled GitHub Action), so later backtests can switch injury news back on with exactly what managers knew. Give the simulated planner the same chips in the same weeks as each real manager (chip-matching), so the comparison is fair.
-
-
-Rerun at GW15 or later, when there will be twice as many weeks. Add Sticks and Stones (39 managers) for a bigger sample; it takes about 20 more minutes the first time. Check whether a margin on hits (for example, only take a hit when the projected gain is 6 or more) beats "no hits".
+After GW19 (about 4 Jan 2027): `collect_managers --extend --to 19`, rerun `tune --from 4 --to 19` with base and crowd +3/+4/+6, and the chip backtest on GW11–19 with saved news. Ship the ownership setting before the GW21 deadline (16 Jan).
