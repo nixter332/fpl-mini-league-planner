@@ -223,6 +223,23 @@ Keeping the GW1 squad all season scores 1,359; the planner makes about 36 transf
 
 The do-no-harm floor stays on xPts alone, as agreed: it costs about 2 points over 13 weeks (within noise) and no plan ever shows a loss.
 
+### Strategies (28 Dec 2026): Balanced and Risky, with and without the crowd bonus
+
+Same 416 managers, GW4–16, plain floor. Only the 17 managers from Nikhil's leagues have rivals in the sample, so everyone else gets a stand-in league: random groups of 11 managers from the same rank band, whose real squads are each other's rivals (`pseudo_leagues` in `scripts/tune.py`; 42 leagues). "Rivals beaten" compares the simulated total with each rival's real total over the window; "finishes 1st" means beating all of them.
+
+| Setting | vs Protect (base), same managers | Rivals beaten | Finishes 1st |
+| --- | --- | --- | --- |
+| Protect | | 9.9% | 0.5% |
+| **Protect, crowd +4 (shipped)** | **+58.2 ± 3.5** | **37.2%** | **9.4%** |
+| Balanced | −9.4 ± 3.2 | 11.9% | 1.4% |
+| Balanced, crowd +4 | +47.6 ± 3.4 | 31.4% | 7.5% |
+| Risky | −46.9 ± 4.1 | 5.7% | 0.5% |
+| Risky, crowd +4 | +18.7 ± 3.8 | 18.2% | 3.6% |
+
+- The crowd bonus helps every strategy: Balanced +57.0 ± 4.0, Risky +65.6 ± 4.6 over the same strategy without it.
+- With the bonus, Balanced gives up about 11 points to Protect and beats fewer rivals (31% vs 37%); Risky gives up about 40 and beats half as many (18%). Leaning away from what rivals own costs more than the swing it buys, even in the measure it's meant for (finishing 1st: 9.4% Protect, 7.5% Balanced, 3.6% Risky).
+- Not tested: a manager far behind with few weeks left, the case Risky is meant for. Every simulation here starts level with real rivals at GW3.
+
 ## Next
 
 After GW19 (about 4 Jan 2027): `collect_managers --extend --to 19`, rerun `tune --from 4 --to 19` with base and crowd +3/+4/+6, and the chip backtest on GW11–19 with saved news. Ship the ownership setting before the GW21 deadline (16 Jan).

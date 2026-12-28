@@ -19,6 +19,7 @@ import argparse
 import json
 import math
 import os
+import random
 import re
 import statistics as st
 import sys
@@ -73,13 +74,22 @@ CONFIGS: dict[str, dict[str, Any]] = {
     # Both through the app's code (PoolPlayer.crowd), recording the gain the app would show.
     "crowd +4 (app)": {"crowd": 4.0, "floor_with_crowd": True},  # the floor counts the bonus
     "crowd +4, plain floor": {"crowd": 4.0},  # shipped: no plan shows fewer xPts than no transfers
+    # The other strategies (rivals' ownership weight 0.15 / 0.33), without and with the crowd bonus.
+    # Managers outside Nikhil's leagues get stand-in leagues (PSEUDO_LEAGUE same-band managers),
+    # else they'd have no rivals and these would be Protect. Protect ignores rivals, so base and
+    # "crowd +4, plain floor" are the Protect comparisons.
+    "balanced": {"strategy": "balanced", "pseudo_leagues": True},
+    "balanced, crowd +4": {"strategy": "balanced", "crowd": 4.0, "pseudo_leagues": True},
+    "risky": {"strategy": "risky", "pseudo_leagues": True},
+    "risky, crowd +4": {"strategy": "risky", "crowd": 4.0, "pseudo_leagues": True},
     "crowd +2, transfer margin 1": {"crowd": 2.0, "transfer_margin": 1.0},
     "horizon 3": {"horizon": 3},
     "horizon 6": {"horizon": 6},
     "decay 0.75": {"decay": 0.75},  # later weeks count less (the app uses 0.9)
     "decay 1.0": {"decay": 1.0},
 }
-PLAN_KEYS = ("chips", "wc_bar", "fh_bar", "news", "horizon", "shrink", "crowd", "buy_discount", "buy_discount_fade")
+PLAN_KEYS = ("chips", "wc_bar", "fh_bar", "news", "horizon", "shrink", "crowd", "buy_discount", "buy_discount_fade", "pseudo_leagues")
+PSEUDO_LEAGUE = 11  # managers per stand-in league (the size of Nikhil's main league)
 # Estimated value of a first-half chip still unused at the end (it can still be played by GW19).
 # Bench Boost and Triple Captain are measured from the sample's real chip weeks; Wildcard and
 # Free Hit are assumptions (their value can't be read off one week's points: measuring a Free
@@ -95,10 +105,10 @@ def result_path(name: str) -> Path:
     return OUT / (re.sub(r"[^\w .,()-]+", "-", name) + ".jsonl")
 
 
-def _init(data, projections, exists, start: int, end: int, league_picks, minutes=None, crowd=None) -> None:
+def _init(data, projections, exists, start: int, end: int, league_picks, minutes=None, crowd=None, pseudo_of=None) -> None:
     _W.update(
         data=data, projections=projections, exists=exists, start=start, end=end, league_picks=league_picks,
-        minutes=minutes or {}, crowd=crowd or {},
+        minutes=minutes or {}, crowd=crowd or {}, pseudo_of=pseudo_of or {},
         elements={e.id: e for e in data.bootstrap.elements},
         position={e.id: e.element_type for e in data.bootstrap.elements},
         live={gw: {el.id: el.stats for el in data.live[gw].elements} for gw in range(start, end + 1)},
@@ -136,8 +146,9 @@ def simulate(manager: dict, name: str, cfg: dict) -> dict:
     first = start_state(manager["entry"], start - 1, picks, history, transfers, W["elements"], W["data"].bootstrap)
     real_chips = {c.event: c.name for c in history.chips}
     rivals = {}
-    if manager["league"]:
-        rivals = {e: p for e, p in W["league_picks"][manager["league"]].items() if e != manager["entry"]}
+    league = manager["league"] or (W["pseudo_of"].get(manager["entry"]) if cfg.get("pseudo_leagues") else None)
+    if league:
+        rivals = {e: p for e, p in W["league_picks"][league].items() if e != manager["entry"]}
 
     settings_kw = {k: v for k, v in cfg.items() if k not in PLAN_KEYS}
     base_discount, fade = cfg.get("buy_discount", 0.0), cfg.get("buy_discount_fade")
@@ -294,6 +305,19 @@ def run(names: list[str], start: int, end: int, workers: int) -> None:
         for league_id in LEAGUES:
             rows = LeagueStandings.model_validate(client.league_standings(league_id)).standings.results
             league_picks[league_id] = {r.entry: by_entry[r.entry]["picks"] for r in rows if r.entry in by_entry}
+    # Stand-in leagues for everyone else: same-band managers in random groups (fixed seed).
+    pseudo_of: dict[int, str] = {}
+    by_band: dict[str, list[dict]] = {}
+    for m in sample:
+        if not m["league"]:
+            by_band.setdefault(m["band"], []).append(m)
+    for band, members in sorted(by_band.items()):
+        members = sorted(members, key=lambda m: m["entry"])
+        random.Random(f"{band}").shuffle(members)
+        for i in range(0, len(members), PSEUDO_LEAGUE):
+            key = f"stand-in {band} {i // PSEUDO_LEAGUE}"
+            league_picks[key] = {m["entry"]: m["picks"] for m in members[i:i + PSEUDO_LEAGUE]}
+            pseudo_of.update((m["entry"], key) for m in members[i:i + PSEUDO_LEAGUE])
 
     OUT.mkdir(parents=True, exist_ok=True)
     tasks = []
@@ -306,7 +330,7 @@ def run(names: list[str], start: int, end: int, workers: int) -> None:
         tasks += [(m, name, cfg) for m in sample if m["entry"] not in done and str(start - 1) in m["picks"]]
     print(f"{len(tasks)} simulations to run", flush=True)
     started = time.perf_counter()
-    with ProcessPoolExecutor(max_workers=workers, initializer=_init, initargs=(data, projections, exists, start, end, league_picks, minutes, crowd)) as pool:
+    with ProcessPoolExecutor(max_workers=workers, initializer=_init, initargs=(data, projections, exists, start, end, league_picks, minutes, crowd, pseudo_of)) as pool:
         futures = [pool.submit(_task, *t) for t in tasks]
         for i, fut in enumerate(as_completed(futures), 1):
             name, result, error = fut.result()
