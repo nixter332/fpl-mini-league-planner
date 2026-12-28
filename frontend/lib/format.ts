@@ -36,21 +36,26 @@ export function gwOf(player: Player, gw: number) {
   return player.gws.find((g) => g.gw === gw) ?? { gw, fixture: "—", xpts: 0 };
 }
 
+// Protect for everyone (28 Dec 2026): replaying GW4-16 for 416 real managers, it scored the most
+// and beat the most league rivals; Balanced and Risky gave up points without winning more often
+// (docs/backtest-plans.md -> Strategies).
+export const DEFAULT_STRATEGY: Strategy = "protect";
+
 export const STRATEGIES: { key: Strategy; label: string; desc: string }[] = [
   {
     key: "protect",
     label: "Protect lead",
-    desc: "The most expected points, whatever your rivals own. Best when you're ahead and just need to keep scoring.",
+    desc: "The most expected points, whatever your rivals own. Recommended: when we replayed this season, it scored the most and beat the most rivals.",
   },
   {
     key: "balanced",
     label: "Balanced",
-    desc: "Most expected points, with a nudge toward players and captains your rivals don't have.",
+    desc: "Most expected points, with a nudge toward players and captains your rivals don't have. In our tests it scored a little less than Protect lead.",
   },
   {
     key: "risky",
     label: "Risky",
-    desc: "Backs differentials and differential captains for a bigger swing. It can win you ground fast, or lose it. Best when you're behind.",
+    desc: "Backs differentials and differential captains for a bigger swing. It can win you ground fast, or lose it. In our tests it scored clearly less and beat fewer rivals.",
   },
 ];
 

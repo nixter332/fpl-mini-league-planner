@@ -144,7 +144,7 @@ def plans(
     request: Request,
     team: int = Query(..., gt=0),
     league: int | None = Query(None, ge=0, description="0 = no league"),
-    strategy: Literal["protect", "balanced", "risky"] = "balanced",
+    strategy: Literal["protect", "balanced", "risky"] = "protect",
     horizon: int = Query(4, ge=1, le=5),
     max_hits: int = Query(0, ge=0, le=4, description="Most -4 hits over the whole horizon"),
     wildcard: int | None = Query(None, ge=1, le=38, description="Play your Wildcard in this GW"),
@@ -228,7 +228,7 @@ async def explain(
     request: Request,
     team: int = Query(..., gt=0),
     league: int | None = Query(None, ge=0, description="0 = no league"),
-    strategy: Literal["protect", "balanced", "risky"] = "balanced",
+    strategy: Literal["protect", "balanced", "risky"] = "protect",
     horizon: int = Query(4, ge=1, le=5),
     max_hits: int = Query(0, ge=0, le=4),
     wildcard: int | None = Query(None, ge=1, le=38),
@@ -336,7 +336,7 @@ def chips_bench(
     team: int = Query(..., gt=0),
     gw: int = Query(..., ge=1, le=38),
     league: int | None = Query(None, ge=0, description="0 = no league"),
-    strategy: Literal["protect", "balanced", "risky"] = "balanced",
+    strategy: Literal["protect", "balanced", "risky"] = "protect",
     svc: PlannerService = Depends(get_service),
 ) -> s.BenchBuildResponse:
     """A Bench Boost in `gw` with the bench built for it (a plan set, so it shares the plans limit)."""

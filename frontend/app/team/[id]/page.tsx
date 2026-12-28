@@ -22,7 +22,7 @@ import { TeamSkeleton } from "@/components/Skeleton";
 import { DEMO_LEAGUE, DEMO_TEAM, type AltLeague, forgetAltLeague, isDemo, loadAltLeague, rememberNav, startDemo } from "@/lib/nav";
 import { setGameweek, track } from "@/lib/analytics";
 import { FeedbackLink } from "@/components/Feedback";
-import { deadlineLabel, gwOf, money, ordinal, pts, signed } from "@/lib/format";
+import { DEFAULT_STRATEGY, deadlineLabel, gwOf, money, ordinal, pts, signed } from "@/lib/format";
 import type { AnalysisResponse, Player, Position, RivalsProgress, SpotOut, TeamResponse } from "@/lib/types";
 
 export default function TeamPage() {
@@ -58,7 +58,7 @@ function TeamScreen() {
     if (mode !== "weak" || !data || !rivalsReady) return;
     let live = true;
     setAnalysisError(null);
-    const strategy = data.standing?.rank === 1 ? "protect" : "balanced";
+    const strategy = DEFAULT_STRATEGY;
     getAnalysis(entry, data.standing?.league.id ?? 0, strategy)
       .then((a) => {
         if (!live) return;
@@ -89,7 +89,7 @@ function TeamScreen() {
         setData(d);
         // The sample team is never remembered as "your team".
         if (!isDemo(entry)) saveRecentTeam({ entry, league: d.standing?.league.id ?? (league === 0 ? 0 : null), name: d.team_name });
-        rememberNav({ team: entry, league: d.standing?.league.id ?? 0, strategy: d.standing?.rank === 1 ? "protect" : "balanced" });
+        rememberNav({ team: entry, league: d.standing?.league.id ?? 0, strategy: DEFAULT_STRATEGY });
         const size = d.standing?.league.size ?? 0;
         setGameweek(d.gameweeks[0]?.id ?? 0);
         track("team_loaded", {
@@ -124,7 +124,7 @@ function TeamScreen() {
   // Start building the default plans as soon as the rivals are in, so "See transfer plans" opens
   // fast. The plans page asks for exactly the same set and picks up this request.
   const prefetchLeague = data ? (data.standing?.league.id ?? 0) : null;
-  const prefetchStrategy = data?.standing?.rank === 1 ? "protect" : "balanced";
+  const prefetchStrategy = DEFAULT_STRATEGY;
   useEffect(() => {
     if (prefetchLeague === null || !rivalsReady) return;
     const t = setTimeout(() => {
@@ -195,10 +195,10 @@ function TeamScreen() {
       },
     };
   };
-  const whatIfHref = (extra = "") => `/team/${entry}/what-if?league=${activeLeague}&strategy=${standing?.rank === 1 ? "protect" : "balanced"}${extra}`;
+  const whatIfHref = (extra = "") => `/team/${entry}/what-if?league=${activeLeague}&strategy=${DEFAULT_STRATEGY}${extra}`;
 
   // Leaders start on Protect lead: differentials only add swing, and swing helps the chasers.
-  const defaultStrategy = standing?.rank === 1 ? "protect" : "balanced";
+  const defaultStrategy = DEFAULT_STRATEGY;
   const plansHref = `/plans?team=${entry}&league=${activeLeague}&strategy=${defaultStrategy}&horizon=4&hits=0`;
   const chipsHref = `/team/${entry}/chips?league=${activeLeague}`;
   const firstCaptain = data.players[data.lineups[0].captain];
@@ -394,7 +394,7 @@ function TeamScreen() {
           onShowWeak={() => setMode("weak")}
           tryHref={(into) => whatIfHref(`&m=${data.gameweeks[0].id}.${selected}.${into}`)}
           compareHref={`/team/${entry}/compare?league=${activeLeague}&p=${selected}`}
-          loadReason={() => getReplacementReason(entry, activeLeague, standing?.rank === 1 ? "protect" : "balanced", selected)}
+          loadReason={() => getReplacementReason(entry, activeLeague, DEFAULT_STRATEGY, selected)}
         />
       )}
     </main>

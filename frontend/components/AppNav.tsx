@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics";
 import { endDemo, isDemo, loadNav, type NavContext } from "@/lib/nav";
+import { DEFAULT_STRATEGY } from "@/lib/format";
 
 type Tab = "team" | "plans" | "whatif" | "rivals" | "week";
 
@@ -48,7 +49,7 @@ export function AppNav() {
   if (team === null) return null;
 
   const league = urlLeague ?? ctx?.league ?? null;
-  const strategy = ctx?.strategy ?? "balanced";
+  const strategy = ctx?.strategy ?? DEFAULT_STRATEGY;
   const lq = league !== null ? `league=${league}` : "";
   const tabs: { key: Tab; label: string; href: string; icon: React.ReactNode }[] = [
     { key: "team", label: "My team", href: `/team/${team}${lq ? `?${lq}` : ""}`, icon: <path d="M10 3.5l3 1.8 3-1.3 1.5 4-2.5 1.2V16h-10V9.2L2.5 8 4 4l3 1.3 3-1.8z" /> },

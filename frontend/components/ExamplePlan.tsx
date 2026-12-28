@@ -11,7 +11,7 @@ import type { ExplainResponse, PlansResponse } from "@/lib/types";
 // The sample team's plan for this week, as on its Plans page. It's the same request for every
 // visitor, so the backend solves it (and Claude explains it) once, not once per visitor.
 const PARAMS: PlanParams = {
-  team: DEMO_TEAM, league: DEMO_LEAGUE, strategy: "balanced", horizon: 4, hits: 0, ...NO_CHOSEN_CHIPS, chips: false,
+  team: DEMO_TEAM, league: DEMO_LEAGUE, strategy: "protect", horizon: 4, hits: 0, ...NO_CHOSEN_CHIPS, chips: false,
 };
 
 /** "Here's what you'd get": a real plan on the start page, before we ask anyone for an ID. */

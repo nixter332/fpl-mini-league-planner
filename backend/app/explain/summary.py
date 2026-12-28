@@ -15,9 +15,9 @@ from app.optimizer.chips import CHIP_LABELS, FREE_HIT
 
 POSITIONS = {"GKP": "goalkeeper", "DEF": "defender", "MID": "midfielder", "FWD": "forward"}
 STRATEGY_MEANING = {
-    "protect": "Protect lead: the most expected points, whatever rivals own. For managers who are ahead.",
+    "protect": "Protect lead: the most expected points, whatever rivals own. The app's default.",
     "balanced": "Balanced: the most expected points, with a nudge toward players rivals don't have.",
-    "risky": "Risky: backs differentials (players rivals don't own) for a bigger swing. For managers who are behind.",
+    "risky": "Risky: backs differentials (players rivals don't own) for a bigger swing, at a cost in expected points.",
 }
 PLAN_TYPES = {
     "free": "uses free transfers only",

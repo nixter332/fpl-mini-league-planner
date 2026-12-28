@@ -13,7 +13,7 @@ import { Why } from "@/components/Why";
 import { track } from "@/lib/analytics";
 import { ApiError, getChipReason, getChips } from "@/lib/api";
 import { loadNav } from "@/lib/nav";
-import { pts } from "@/lib/format";
+import { DEFAULT_STRATEGY, pts } from "@/lib/format";
 import type { ChipOutlook, ChipReason, ChipsResponse, Player } from "@/lib/types";
 
 export default function ChipsPage() {
@@ -129,7 +129,7 @@ function ChipCard({ chip, data, entry, league, onOpen }: {
         ? { text: "Play this week", tone: "bg-good/15 text-good" }
         : { text: `Hold · best GW${chip.best_gw}`, tone: "bg-cap-bg text-why-label" };
 
-  const strategy = loadNav(entry)?.strategy ?? "balanced";
+  const strategy = loadNav(entry)?.strategy ?? DEFAULT_STRATEGY;
   const inReach = target !== null && target <= first + 4 && chip.name in PLAN_PARAM;
   const planHref = inReach
     ? `/plans?team=${entry}${league !== null ? `&league=${league}` : ""}&strategy=${strategy}` +

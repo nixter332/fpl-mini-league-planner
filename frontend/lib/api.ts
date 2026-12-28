@@ -127,7 +127,7 @@ export function readPlanParams(search: URLSearchParams): PlanParams {
   return {
     team: Number(search.get("team")),
     league: league === null ? null : Number(league),
-    strategy: strategy === "protect" || strategy === "risky" ? strategy : "balanced",
+    strategy: strategy === "balanced" || strategy === "risky" ? strategy : "protect",
     horizon: Math.min(5, Math.max(1, Number(search.get("horizon") ?? 4) || 4)),
     hits: Math.min(4, Math.max(0, Number(search.get("hits") ?? 0) || 0)),
     wildcard: gwParam(search.get("wildcard")),
