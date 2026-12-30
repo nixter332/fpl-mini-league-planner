@@ -1,5 +1,5 @@
 {
-"captured_at": "2026-12-29T22:12:44.023994+00:00",
+"captured_at": "2026-12-30T06:18:08.038926+00:00",
 "deadline": "2027-01-01T18:30:00+00:00",
 "gw": 19,
 "players": {
@@ -123,11 +123,11 @@
 "status": "a"
 },
 "114": {
-"chance_of_playing_next_round": 100,
+"chance_of_playing_next_round": 75,
 "chance_of_playing_this_round": 100,
-"news": "",
-"news_added": "2026-11-29T15:30:05.876023+00:00",
-"status": "a"
+"news": "Unspecified injury - 75% chance of playing",
+"news_added": "2026-12-29T23:30:05.866665+00:00",
+"status": "d"
 },
 "115": {
 "chance_of_playing_next_round": null,
@@ -1082,11 +1082,11 @@
 "status": "a"
 },
 "238": {
-"chance_of_playing_next_round": 0,
+"chance_of_playing_next_round": 100,
 "chance_of_playing_this_round": 0,
-"news": "Ineligible to face parent club - Expected back 1 Jan",
+"news": "",
 "news_added": "2026-12-26T22:30:05.992933+00:00",
-"status": "n"
+"status": "a"
 },
 "239": {
 "chance_of_playing_next_round": 100,
@@ -4603,6 +4603,13 @@
 "status": "a"
 },
 "691": {
+"chance_of_playing_next_round": null,
+"chance_of_playing_this_round": null,
+"news": "",
+"news_added": null,
+"status": "a"
+},
+"692": {
 "chance_of_playing_next_round": null,
 "chance_of_playing_this_round": null,
 "news": "",
