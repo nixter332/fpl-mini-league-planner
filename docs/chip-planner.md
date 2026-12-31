@@ -24,7 +24,7 @@ Rules:
 - Two chips never share a week. If their best weeks clash, the chip that loses less by moving takes its next-best week.
 - Weeks within 1 point of the best count as close.
 - The page names any blank or double gameweeks in the window. If there are none, it says so.
-- Only chip windows open now are ranked. A window that opens later, such as the second-half chips from GW20 seen from GW12, is listed under "Also left", even when its first week is inside the 9-week lookahead. *Fixed 24 Nov 2026:* before, the page showed a second Bench Boost and Free Hit "best in GW20" next to the first-half ones, and a reason written for the other card.
+- Only chip windows open now are ranked. A window that opens later, such as the second-half chips from GW20 seen from GW12, is listed under "Also left", even when its first week is inside the 9-week lookahead. *Changed 31 Dec 2026:* a window that opens later is ranked when no window of the same chip is open now and at least 3 of its weeks are in view, so from GW19, with the first-half chips spent, the second-half chips are ranked over GW20-27 (the page had said "no chips to play from GW19 to GW27"). *Fixed 24 Nov 2026:* before, the page showed a second Bench Boost and Free Hit "best in GW20" next to the first-half ones, and a reason written for the other card.
 
 The planner's verdict is written from templates filled with its numbers. Claude adds a short reason for the best week from the same numbers, through the same trust check as plan reasons (`CHIP_SYSTEM` in `explainer.py`).
 

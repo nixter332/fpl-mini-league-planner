@@ -74,7 +74,7 @@ One multi-week MILP over horizon H (default 4 GWs):
 - **Do no harm:** every plan must be expected to score at least as many xPts over the horizon as making no transfers (with the best points-only lineups).
 - League ownership: from rivals' latest picks. S_p = share of rivals starting p, C_p = share captaining p; classic EO (captain 2, triple captain 3, bench 0) is kept for display. Use the top 20 rivals by rank, or the ones the user picks.
 - **Max hits** is the user's limit on −4 hits over the **whole horizon**, not per gameweek. The UI must say so.
-- **Top 3 plans:** solve, then add a cut that forbids the first plan's GW-1 transfer set and solve again; repeat. "Roll the transfer" replaces plan 3 when it's within 1.5 of the best plan's objective.
+- **Top 3 plans:** solve, then add a cut that forbids buying the first plan's GW-1 players again and solve again; repeat. (Until 31 Dec 2026 the cut forbade the exact transfer set, so plans 2 and 3 could be the same buys funded by selling someone else.) "Roll the transfer" replaces plan 3 when it's within 1.5 of the best plan's objective.
 - Report per plan: transfers (paired like-for-like), hits, xPts gained vs no change over H, differential xPts gained, captain and vice per GW.
 - Speed: under 5 seconds. Prune the player pool (current squad + top N per position by projected points). Plans 2–3 run within a time budget and may be the best found rather than proven best (they're still fully validated).
 
