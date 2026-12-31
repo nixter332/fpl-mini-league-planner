@@ -1,5 +1,5 @@
 {
-"captured_at": "2026-12-31T06:15:42.861162+00:00",
+"captured_at": "2026-12-31T16:23:57.048252+00:00",
 "deadline": "2027-01-01T18:30:00+00:00",
 "gw": 19,
 "players": {
@@ -1411,11 +1411,11 @@
 "status": "a"
 },
 "280": {
-"chance_of_playing_next_round": 0,
+"chance_of_playing_next_round": 75,
 "chance_of_playing_this_round": 0,
-"news": "Concussion - Expected back 2 Jan",
+"news": "Concussion - 75% chance of playing",
 "news_added": "2026-12-23T12:00:06.636171+00:00",
-"status": "i"
+"status": "d"
 },
 "281": {
 "chance_of_playing_next_round": 0,
@@ -2895,11 +2895,11 @@
 "status": "u"
 },
 "471": {
-"chance_of_playing_next_round": 100,
+"chance_of_playing_next_round": 75,
 "chance_of_playing_this_round": 100,
-"news": "",
-"news_added": "2026-12-02T19:30:06.130822+00:00",
-"status": "a"
+"news": "Ankle injury - 75% chance of playing",
+"news_added": "2026-12-31T15:30:07.132035+00:00",
+"status": "d"
 },
 "472": {
 "chance_of_playing_next_round": 100,
@@ -2986,9 +2986,9 @@
 "status": "a"
 },
 "483": {
-"chance_of_playing_next_round": 75,
+"chance_of_playing_next_round": 25,
 "chance_of_playing_this_round": 100,
-"news": "Thigh injury - 75% chance of playing",
+"news": "Thigh injury - 25% chance of playing",
 "news_added": "2026-12-30T20:00:07.158787+00:00",
 "status": "d"
 },
@@ -4659,11 +4659,11 @@
 "status": "a"
 },
 "72": {
-"chance_of_playing_next_round": 100,
+"chance_of_playing_next_round": 0,
 "chance_of_playing_this_round": 100,
-"news": "",
-"news_added": "2026-11-27T15:30:06.231137+00:00",
-"status": "a"
+"news": "Concussion - Expected back 5 Jan",
+"news_added": "2026-12-31T16:00:06.890055+00:00",
+"status": "i"
 },
 "73": {
 "chance_of_playing_next_round": 100,
