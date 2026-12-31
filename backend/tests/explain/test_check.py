@@ -43,3 +43,9 @@ def test_unknown_words_are_not_flagged() -> None:
 def test_empty_or_long_text_fails() -> None:
     assert check("", "x", FACTS, KNOWN)
     assert check("a" * (MAX_WHY_CHARS + 1), "x", FACTS, KNOWN)
+
+
+def test_a_raw_fact_name_fails() -> None:
+    """Seen live (Dec 2026): 'gives a differential_points_gain of -7.5'."""
+    problems = check("João Pedro gains you 5.2 expected points.", "It gives a differential_points_gain of 5.2.", FACTS, KNOWN)
+    assert problems == ["'watch_out' uses the field name differential_points_gain; say what it means in plain words."]

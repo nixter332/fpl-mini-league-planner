@@ -10,6 +10,8 @@ import re
 from collections.abc import Collection
 from functools import lru_cache
 
+# A raw fact name such as "differential_points_gain" copied into the text (seen Dec 2026).
+FIELD_NAME = re.compile(r"\b[a-z]+(?:_[a-z]+)+\b")
 NUMBER = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?")
 MAX_WHY_CHARS = 420
 MAX_WATCH_CHARS = 200
@@ -46,6 +48,8 @@ def check(why: str, watch_out: str, facts_text: str, known_names: Collection[str
     allowed_names = names_in(facts_text, known_names)
     others = set(known_names) - allowed_names
     for label, text in (("why", why), ("watch_out", watch_out)):
+        for field in sorted(set(FIELD_NAME.findall(text))):
+            problems.append(f"'{label}' uses the field name {field}; say what it means in plain words.")
         for x in sorted(numbers_in(text) - allowed_numbers):
             problems.append(f"'{label}' uses the number {_fmt(x)}, which isn't in the facts.")
         # Blank out allowed names first, so "White" isn't found inside "Gibbs-White".

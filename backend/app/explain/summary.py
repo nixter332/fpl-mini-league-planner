@@ -51,7 +51,7 @@ def _opponents(resp: s.PlansResponse, label: str) -> str:
 def _player(resp: s.PlansResponse, pid: int, gws: list[int]) -> dict[str, Any]:
     p = resp.players[pid]
     n = resp.standing.n_rivals if resp.standing else 0
-    games = [g for g in p.gws if g.gw in gws]
+    games =[g for g in p.gws if g.gw in gws]
     card: dict[str, Any] = {
         "name": p.name,
         "club": _club_name(resp, p.club),
@@ -150,6 +150,9 @@ def build_summary(resp: s.PlansResponse, plan: s.Plan) -> dict[str, Any]:
     first = plan.gameweeks[0]
     name = lambda pid: resp.players[pid].name
     n = resp.standing.n_rivals if resp.standing else 0
+    # Most points ignores differentials, so its facts leave them out: with them, the reason
+    # warned against the recommended plan for not backing differentials (Dec 2026).
+    diff = bool(n) and resp.strategy != "protect"
 
     plan_facts: dict[str, Any] = {
         "recommended": plan.rank == 1,
@@ -168,8 +171,9 @@ def build_summary(resp: s.PlansResponse, plan: s.Plan) -> dict[str, Any]:
         plan_facts["expected_points_gain_before_hits"] = r1(plan.xpts_gain + 4 * plan.hits)
     if plan.is_roll and len(plan.gameweeks) > 1:
         plan_facts["free_transfers_next_gameweek"] = plan.gameweeks[1].free_transfers
-    if n:
+    if diff:
         plan_facts["differential_points_gain"] = r1(plan.differential_gain)
+    if n:
         plan_facts["this_gameweek_projection"]["rivals_average"] = r1(plan.after.rivals_avg or 0)
     best = max(plan.after.starting, key=lambda p: _xpts(resp, p, first.gw))
     if best != first.captain and _xpts(resp, best, first.gw) > _xpts(resp, first.captain, first.gw):
@@ -197,7 +201,7 @@ def build_summary(resp: s.PlansResponse, plan: s.Plan) -> dict[str, Any]:
                 "expected_points_gain_vs_no_transfers": r1(o.xpts_gain),
                 "expected_points_gain_this_gameweek": r1(o.after.xpts - o.before.xpts),
                 "free_transfers_after_the_whole_plan": free_transfers_text(o),
-                **({"differential_points_gain": r1(o.differential_gain)} if n else {}),
+                **({"differential_points_gain": r1(o.differential_gain)} if diff else {}),
                 "transfers_this_gameweek": [f"{name(m.player_out)} out, {name(m.player_in)} in" for m in o.gameweeks[0].moves],
                 "chips": [f"{CHIP_LABELS[g.chip]} in GW{g.gw}" for g in o.gameweeks if g.chip],
             }

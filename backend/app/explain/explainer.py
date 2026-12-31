@@ -26,7 +26,7 @@ from app.fpl.cache import DEFAULT_CACHE_DIR, DiskCache
 log = logging.getLogger(__name__)
 
 MODEL = "claude-opus-5-5"
-PROMPT_VERSION = "8"  # bump when the prompt or facts change, to skip old cached text
+PROMPT_VERSION = "9"  # bump when the prompt or facts change, to skip old cached text
 MAX_TOKENS = 4000  # thinking is always on for this model; effort "low" keeps it short
 CACHE_TTL = 14 * 24 * 3600
 TIMEOUT_S = 60.0
@@ -46,6 +46,7 @@ Rules:
 - Mention only players and clubs that appear in the JSON. Never suggest a different player, transfer or captain.
 - Talk to the manager as "you". No greetings, no filler, no markdown.
 - Say "expected points", not "xPts". Prices are in millions of pounds, written like £7.8m.
+- Never write a JSON field name (anything with an underscore) in the text; say what it means.
 - "differential_points_gain" compares this plan with making no transfers, counting only expected points from players (and captains) your rivals don't have. It measures how much the plan can swing the league, up or down. It is not extra points, so never add it to the points gain or call it a gain in points.
 - A captain that rivals didn't pick is a differential captain: it gains on rivals if he scores well, and loses ground if their captain outscores him.
 - Lead with this gameweek's transfers. Mention later transfers only briefly, as what comes next. The points gain is for the whole plan, not for any single move.

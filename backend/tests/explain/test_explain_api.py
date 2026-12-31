@@ -189,3 +189,13 @@ def test_facts_say_what_the_top_managers_own(plans: s.PlansResponse) -> None:
         assert move["in"]["top_thousand_managers_owning"] == "62%"
     text = facts_text(summary)
     assert not check("62% of the top 1,000 managers own him.", "He could blank.", text, [])
+
+
+def test_most_points_facts_leave_out_differentials(plans: s.PlansResponse) -> None:
+    """Most points ignores differentials; with them in the facts, its reason warned against
+    the recommended plan for not backing differentials."""
+    assert "differential_points_gain" in build_summary(plans, plans.plans[0])["plan"]  # Balanced
+    most = plans.model_copy(update={"strategy": "protect"})
+    summary = build_summary(most, most.plans[0])
+    assert "differential_points_gain" not in facts_text(summary)
+    assert "rivals_average" in summary["plan"]["this_gameweek_projection"]  # rivals still compared
