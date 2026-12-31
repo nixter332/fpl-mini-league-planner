@@ -84,6 +84,12 @@ export const getRivals = (entry: number, league: number | null) =>
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Leagues whose rivals were loaded recently (team|league -> when). Switching strategy or settings
+// then goes straight to the plans: the extra check could wait seconds behind other FPL calls on
+// the server (seen Dec 2026), and the plans request loads any missing rival anyway.
+const rivalsReady = new Map<string, number>();
+const RIVALS_FRESH_MS = 10 * 60_000;
+
 /** Polls until the rivals' squads are loaded (the backend fetches them politely, ~1 a second). */
 export async function waitForRivals(
   entry: number,
@@ -91,11 +97,17 @@ export async function waitForRivals(
   onProgress: (p: RivalsProgress) => void,
   isLive: () => boolean = () => true,
 ): Promise<void> {
+  const key = `${entry}|${league}`;
+  const seen = rivalsReady.get(key);
+  if (seen !== undefined && Date.now() - seen < RIVALS_FRESH_MS) return;
   for (;;) {
     const progress = await getRivals(entry, league);
     if (!isLive()) return;
     onProgress(progress);
-    if (progress.ready) return;
+    if (progress.ready) {
+      rivalsReady.set(key, Date.now());
+      return;
+    }
     await sleep(1000);
   }
 }
@@ -165,8 +177,8 @@ export function pageQuery(p: PlanParams): string {
   return q.toString();
 }
 
-// Plan sets are cached for the session so the detail screen, going back, and switching
-// strategy (prefetched in the background) are instant.
+// Plan sets are cached for the session so the detail screen, going back, and switching back to
+// a strategy already seen are instant.
 const planCache = new Map<string, Promise<PlansResponse>>();
 
 export function getPlans(p: PlanParams): Promise<PlansResponse> {

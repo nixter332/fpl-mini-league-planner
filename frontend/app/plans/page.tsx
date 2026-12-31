@@ -233,7 +233,9 @@ function PlansScreen() {
             message={
               rivals && !rivals.ready
                 ? `Loading your rivals' teams: ${rivals.loaded} of ${rivals.total}…`
-                : "Building your plans. This takes a few seconds…"
+                : params.strategy === "protect"
+                  ? "Building your plans. This takes a few seconds…"
+                  : `Building your ${strategy.label} plans. These weigh up your rivals too, so they take 10 to 20 seconds…`
             }
           />
         </>
