@@ -130,7 +130,8 @@ class Settings:
 
 @dataclass(frozen=True)
 class Cut:
-    """Forbid this exact set of transfers in the first GW (used to find the next-best plan)."""
+    """Forbid buying this set of players in the first GW (used to find the next-best plan). With a
+    Free Hit that week, the squad with exactly these changes is forbidden instead."""
 
     transfers_in: frozenset[int]
     transfers_out: frozenset[int]
@@ -376,8 +377,10 @@ def solve(
             same = [squad[p, g0] for p in cut.transfers_in] + [1 - squad[p, g0] for p in cut.transfers_out]
             prob += pulp.lpSum(same) <= len(same) - 1
             continue
-        same = [buy[p, g0] for p in cut.transfers_in] + [sell[p, g0] for p in cut.transfers_out]
-        other = [buy[p, g0] for p in P if p not in cut.transfers_in] + [sell[p, g0] for p in P if p not in cut.transfers_out]
+        # Forbid buying the same players again: a plan that only sells someone else to fund
+        # the same buys (Raya or Kinsky out for Verbruggen) isn't a real alternative (Dec 2026).
+        same = [buy[p, g0] for p in cut.transfers_in]
+        other = [buy[p, g0] for p in P if p not in cut.transfers_in]
         prob += pulp.lpSum(same) - pulp.lpSum(other) <= len(same) - 1
 
     if warm_start is not None:

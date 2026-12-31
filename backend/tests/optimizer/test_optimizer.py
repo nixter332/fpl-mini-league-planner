@@ -138,10 +138,11 @@ def test_riskier_strategies_trade_points_for_differentials(plan_sets) -> None:
     assert risky.differential_gain >= protect.differential_gain
 
 
-def test_plans_have_different_first_week_moves(plan_sets) -> None:
+def test_plans_buy_different_players(plan_sets) -> None:
+    """Selling someone else to fund the same buys isn't a real alternative (Dec 2026)."""
     for ps in plan_sets.values():
-        firsts = {(frozenset(p.solution.first.transfers_in), frozenset(p.solution.first.transfers_out)) for p in ps.plans}
-        assert len(firsts) == len(ps.plans)
+        buys = {frozenset(p.solution.first.transfers_in) for p in ps.plans}
+        assert len(buys) == len(ps.plans)
 
 
 def test_hit_buys_start(pool, manager_state) -> None:

@@ -1,6 +1,7 @@
 """Top 3 transfer plans, each validated and scored against a "no transfers" baseline.
 
-How plans are found: solve; forbid that plan's first-GW transfer set; solve again; repeat.
+How plans are found: solve; forbid buying that plan's first-GW players again; solve again;
+repeat (so each plan buys someone different, not just sells someone else to fund the same buys).
 "Roll the transfer" (no transfers in the first GW) replaces plan 3 when it comes within
 `roll_margin` of the best plan's objective and isn't already in the list.
 
