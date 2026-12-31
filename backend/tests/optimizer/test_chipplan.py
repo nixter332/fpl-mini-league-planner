@@ -153,3 +153,13 @@ def test_a_window_that_opens_later_isnt_ranked_even_inside_the_lookahead(state, 
     outlooks = chip_outlook(halves.chips, halves, gws, position, xpts)
     assert [(o.chip, o.window.start) for o in outlooks] == [(BENCH_BOOST, GWS[0])]
     assert all(w.gw <= gws[-2] for w in outlooks[0].weeks)
+
+
+def test_a_later_window_is_ranked_once_the_first_half_chip_is_spent(state, position, xpts) -> None:
+    """Seen from GW19 with the first-half chips used, the second-half chips (GW20-38) were listed
+    as "no chips to play from GW19 to GW27" (Dec 2026). With no same chip open now, they're ranked."""
+    second = replace(state, chips=(ChipWindow(BENCH_BOOST, GWS[1], 38), ChipWindow(TRIPLE_CAPTAIN, GWS[-2], 38)))
+    outlooks = chip_outlook(second.chips, second, GWS, position, xpts)
+    [bb] = outlooks  # Triple Captain has only 2 weeks in view: not a ranking yet
+    assert bb.chip == BENCH_BOOST and [w.gw for w in bb.weeks] == list(GWS[1:])
+    assert bb.best_gw in GWS[1:] and not bb.play_now

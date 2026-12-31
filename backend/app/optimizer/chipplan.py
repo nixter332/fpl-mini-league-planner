@@ -99,6 +99,9 @@ def free_hit_week(
     return max(0.0, theirs - mine), tuple(sorted(set(week.squad) - owned)), tuple(sorted(week.squad))
 
 
+MIN_LATER_WEEKS = 3  # a window that opens later needs this many weeks in view to be ranked
+
+
 def decide(weeks: Sequence[ChipWeek], first_gw: int) -> tuple[int | None, bool, tuple[int, ...]]:
     """(best week, play it now, other weeks within CLOSE of it). Ties go to the earliest week:
     it's the surer projection, and playing it frees the week for nothing else."""
@@ -123,19 +126,25 @@ def chip_outlook(
 ) -> list[ChipOutlook]:
     """An outlook for every chip window that's open now, at `gws[0]` (the next actionable GW).
 
-    A window that opens later (e.g. the second-half chips from GW20, seen from GW12) is left out,
-    even if its first week is inside `gws`: one week isn't a ranking, and it would duplicate the
-    first-half chip of the same name. The API lists those under "later".
+    A window that opens later is ranked only when no window of the same chip is open now and at
+    least MIN_LATER_WEEKS of its weeks are inside `gws`: seen from GW19 with the first-half chips
+    spent, the second-half chips get GW20-27 ranked. Seen from GW12, the GW20 window is left out:
+    one week isn't a ranking, and it would duplicate the first-half chip of the same name. The
+    API lists the ones left out under "later".
 
     `free_hit_pool(gw)` returns the player pool for a one-week Free Hit; without it the Free Hit
     isn't ranked. Only one chip can be played per week, so if two chips' best weeks clash, the
     one that loses less by moving takes its next-best week."""
     first = gws[0]
     squad = state.element_ids
+    chips = list(chips)
+    open_now = {w.name for w in chips if w.covers(first)}
     outlooks = []
     for win in chips:
         weeks_in = [g for g in gws if win.covers(g)]
-        if not weeks_in or win.start > first:
+        if not weeks_in:
+            continue
+        if win.start > first and (win.name in open_now or len(weeks_in) < MIN_LATER_WEEKS):
             continue
         if win.name not in RANKED or (win.name == FREE_HIT and free_hit_pool is None):
             outlooks.append(ChipOutlook(win.name, win, (), None, False))
