@@ -1,5 +1,5 @@
 {
-"captured_at": "2026-12-31T16:23:57.048252+00:00",
+"captured_at": "2027-01-01T01:23:31.433336+00:00",
 "deadline": "2027-01-01T18:30:00+00:00",
 "gw": 19,
 "players": {
@@ -4232,18 +4232,18 @@
 "status": "a"
 },
 "643": {
-"chance_of_playing_next_round": 50,
+"chance_of_playing_next_round": 0,
 "chance_of_playing_this_round": 50,
-"news": "Calf injury - 50% chance of playing",
+"news": "Calf injury - Expected back 24 Jan",
 "news_added": "2026-12-20T16:00:07.509779+00:00",
-"status": "d"
+"status": "i"
 },
 "644": {
-"chance_of_playing_next_round": 0,
+"chance_of_playing_next_round": 50,
 "chance_of_playing_this_round": 0,
-"news": "Ankle injury - Expected back 2 Jan",
+"news": "Ankle injury - 50% chance of playing",
 "news_added": "2026-12-18T15:00:07.016936+00:00",
-"status": "i"
+"status": "d"
 },
 "645": {
 "chance_of_playing_next_round": null,
